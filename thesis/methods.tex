@@ -1,0 +1,270 @@
+% ============================================================
+%  Chapter 2 — Methods
+%  Thesis: Detection of the pathogenicity in the clinical
+%          microbial Nanopore sequencing
+%
+%  HOW TO USE:
+%  - Paste this file into your Overleaf project
+%  - Add \input{methods} in your main.tex after \input{introduction}
+%  - Replace every \cite{TODO_xxx} with the correct BibTeX key
+%  - Fill in [DATE] for VFDB and CARD download dates
+% ============================================================
+
+\chapter{Methods}
+\label{ch:methods}
+
+\section{Overview of the Analysis Pipeline}
+
+A modular, seven-step pipeline was implemented in Python~3.11 to process
+Oxford Nanopore long-read sequencing data and assess pathogenic potential
+(Figure~\ref{fig:pipeline_overview}).
+Input consists of one or more FASTA files containing basecalled reads.
+Each step is orchestrated by a central \texttt{PipelineRunner} class;
+results are persisted in an SQLite database (SQLAlchemy ORM) and exposed
+through a REST API built with FastAPI~\cite{TODO_fastapi}.
+The pipeline can be invoked programmatically or via HTTP endpoints.
+
+\section{Step 1: Read Quality Assessment}
+
+Before alignment, basic statistics were computed for every input FASTA
+file: total read count, total sequenced bases, mean read length, GC
+content, and N50~\cite{TODO_N50_definition}.
+N50 was calculated as the read length at which 50\,\% of all sequenced
+bases are contained in reads of that length or longer, providing a
+standard measure of read-length distribution quality.
+Oxford Nanopore MinION chemistry produces reads with an average raw
+basecalling error rate of approximately 10\,\%~\cite{TODO_nanopore_error_rate};
+this figure was used to calibrate alignment parameters in subsequent
+steps.
+
+\section{Step 1.5: Optional Genome Assembly}
+
+For samples that benefit from prior assembly, two assemblers were
+integrated as an optional preprocessing stage:
+
+\begin{itemize}
+    \item \textbf{Flye}~\cite{TODO_flye} — run in metagenome mode
+          (\texttt{--meta}) with an estimated genome size of 5\,Mb and
+          one polishing iteration (\texttt{--iterations~1}).
+          Suitable for metagenomic or single-isolate datasets where a
+          consensus assembly improves BLAST sensitivity.
+    \item \textbf{Unicycler}~\cite{TODO_unicycler} — available in
+          \textit{conservative}, \textit{normal}, and \textit{bold} modes
+          for hybrid or short-read-assisted assemblies.
+\end{itemize}
+
+When assembly is skipped, raw reads are passed directly to the alignment
+steps, which is the default mode for all benchmark tests that involve
+simulated or real Nanopore reads.
+
+\section{Reference Databases}
+\label{sec:databases}
+
+\subsection{VFDB — Virulence Factor Database}
+
+The Virulence Factor Database (VFDB)~\cite{TODO_VFDB} provides a curated
+collection of experimentally validated virulence-associated genes.
+The nucleotide FASTA sequences were downloaded on [DATE] and indexed with
+BLAST+~\cite{TODO_blast_plus}.
+Ten functional categories were retained: Adherence, Motility, Exotoxin,
+Endotoxin, Secretion System, Iron Uptake, Immune Evasion, Biofilm,
+Invasion, and Regulation.
+Categories with insufficient clinical relevance or redundant entries were
+excluded; the exact selection and justification are documented in
+Appendix~A.
+The VFDB snapshot was frozen at the download date and was not updated
+during the study period, ensuring full reproducibility.
+
+\subsection{CARD — Comprehensive Antibiotic Resistance Database}
+
+The Comprehensive Antibiotic Resistance Database
+(CARD)~\cite{TODO_CARD} contains reference sequences for antimicrobial
+resistance (AMR) genes classified by drug class.
+The nucleotide sequences were downloaded on [DATE] and indexed with
+BLAST+.
+Seven drug classes were used for downstream classification:
+Beta-Lactam, Aminoglycoside, Fluoroquinolone, Macrolide, Glycopeptide,
+Sulfonamide, and Efflux Pump.
+
+\section{Step 2--3: Sequence Alignment}
+
+Virulence and resistance gene detection was performed using nucleotide
+BLAST (\texttt{blastn})~\cite{TODO_blast_plus}.
+Two independent alignment runs were executed per sample: one against the
+VFDB index and one against the CARD index.
+All alignment parameters were tuned for Nanopore long reads, which
+exhibit higher indel rates than short-read technologies:
+
+\begin{itemize}
+    \item \texttt{word\_size}~=~7 (reduced from the default of 11 to
+          tolerate sequencing errors)
+    \item \texttt{reward}~=~1, \texttt{penalty}~=~$-1$
+    \item \texttt{gapopen}~=~2, \texttt{gapextend}~=~1
+    \item Minimum percent identity: 70\,\%
+    \item Minimum query coverage: 50\,\%
+    \item E-value threshold: $10^{-10}$
+\end{itemize}
+
+For pre-assembled reference genomes (test datasets T1 and T4; see
+Section~\ref{sec:test_datasets}), \texttt{word\_size} was set to 11 to
+increase specificity, as no sequencing errors are present.
+Per-query best-hit selection was applied: for each input read (or contig),
+only the alignment with the highest bitscore was retained, preventing
+inflation of hit counts from multi-copy gene families.
+
+\section{Step 4: Functional Category Assignment}
+
+Each BLAST hit was assigned to a functional category by keyword matching
+applied to the gene name and product description fields of the subject
+sequence.
+For VFDB hits, keywords were mapped to the ten virulence categories listed
+in Section~\ref{sec:databases}.
+For CARD hits, drug-class keywords were matched to the seven resistance
+categories.
+If no keyword match was found, the hit was tagged as \textit{unclassified}
+and excluded from subsequent risk scoring.
+
+\section{Step 5: TPM Normalisation}
+
+To enable quantitative, cross-sample comparison of gene abundance,
+hit counts were converted to Transcripts Per Million
+(TPM)~\cite{TODO_TPM_definition} using the following procedure:
+
+\begin{enumerate}
+    \item Reads Per Kilobase (RPK) per gene:
+          \[ \text{RPK}_i = \frac{L_{\text{aln},i}}{L_{\text{gene},i} / 1000} \]
+          where $L_{\text{aln},i}$ is the alignment length and
+          $L_{\text{gene},i}$ is the reference gene length (bp).
+    \item Scaling factor:
+          \[ S = \frac{\sum_i \text{RPK}_i}{10^6} \]
+    \item TPM for gene $i$:
+          \[ \text{TPM}_i = \frac{\text{RPK}_i}{S} \]
+\end{enumerate}
+
+TPM normalisation corrects for differences in gene length and total
+sequencing depth, making abundance estimates comparable across datasets
+with different coverage levels.
+
+\section{Step 6: Risk Scoring}
+
+A rule-based risk classifier assigned each sample to one of four risk
+levels — \textit{Critical}, \textit{High}, \textit{Medium}, or
+\textit{Low} — based on the combination of detected functional categories:
+
+\begin{itemize}
+    \item \textbf{Critical-tier categories}: Exotoxin, Secretion System,
+          Beta-Lactam Resistance.
+    \item \textbf{High-tier categories}: Adherence, Invasion, Endotoxin,
+          Iron Uptake, Aminoglycoside Resistance, Fluoroquinolone
+          Resistance.
+    \item If $\geq$~2 critical-tier categories were detected $\Rightarrow$
+          \textbf{Critical}.
+    \item If exactly 1 critical-tier category was detected $\Rightarrow$
+          \textbf{High}.
+    \item Otherwise, risk was \textbf{Medium} if $\geq$~1 high-tier
+          category was present, or \textbf{Low} if no notable categories
+          were found.
+\end{itemize}
+
+The thresholds were selected based on clinical literature regarding
+multi-drug-resistant and toxin-producing organisms~\cite{TODO_AMR_global}.
+
+\section{Step 7: Report Generation}
+
+Analytical results were serialised in two formats:
+
+\begin{enumerate}
+    \item \textbf{JSON} — machine-readable export of all statistics,
+          hit tables, TPM values, and risk classification.
+    \item \textbf{Interactive HTML} — a self-contained report generated
+          with Plotly~\cite{TODO_plotly} containing: read-length
+          distribution histogram, per-category virulence and resistance
+          bar charts, TPM heatmap, and a summary risk badge.
+\end{enumerate}
+
+Reports are stored in the \texttt{data/results/} directory and are
+accessible through the \texttt{/report/\{name\}} API endpoint.
+
+\section{Test Datasets and Benchmark Design}
+\label{sec:test_datasets}
+
+Six datasets were used to evaluate pipeline performance across a spectrum
+of input quality and complexity (Table~\ref{tab:test_datasets}).
+
+\begin{table}[ht]
+\centering
+\caption{Summary of test datasets used for pipeline evaluation.}
+\label{tab:test_datasets}
+\begin{tabular}{clllll}
+\hline
+\textbf{ID} & \textbf{Organism} & \textbf{Source} & \textbf{Accession}
+            & \textbf{word\_size} & \textbf{Notes} \\
+\hline
+T1 & \textit{E.~coli} O157:H7  & NCBI RefSeq       & NC\_002655   & 11 & Perfect reference; no assembly \\
+T2 & \textit{E.~coli} O157:H7  & Simulated Nanopore & ---          & 7  & $\sim$10\,\% error, derived from T1 \\
+T3 & \textit{E.~coli} O157:H7  & SRA (real Nanopore) & DRR198813  & 7  & Clinical-grade long reads \\
+T4 & \textit{S.~aureus} MRSA252 & NCBI RefSeq       & NC\_002952   & 11 & GFF3 ground truth; benchmark \\
+T5 & \textit{S.~aureus} MRSA    & SRA (real Nanopore) & ---         & 7  & Single-strain MRSA isolate \\
+T6 & Mixed flora                & SRA (real Nanopore) & ---         & 7  & Hospital metagenome; no ground truth \\
+\hline
+\end{tabular}
+\end{table}
+
+T1 (E.~coli O157:H7 RefSeq genome) served as a positive-control baseline
+with no sequencing noise.
+T2 was generated from T1 by introducing random substitutions, insertions,
+and deletions at a combined rate of $\sim$10\,\% using a custom
+simulation script (\texttt{simulate\_reads.py}) to mimic Nanopore
+basecalling errors.
+T3 used real Nanopore reads from the SRA archive (accession DRR198813) for
+the same organism, enabling direct comparison between simulated and
+authentic error profiles.
+T4 (MRSA252 RefSeq + GFF3 annotation) was the primary benchmark dataset:
+the GFF3 file provided a complete catalogue of annotated genes, which was
+used as ground truth for recall evaluation (Section~\ref{sec:evaluation}).
+T5 extended the MRSA evaluation to real Nanopore data without a formal
+ground truth.
+T6, a multi-species hospital metagenome, was used for exploratory analysis
+only and was excluded from quantitative benchmarking due to the absence of
+a verified ground truth.
+
+\subsection{Ground Truth Evaluation (T4)}
+\label{sec:evaluation}
+
+For dataset T4, pipeline sensitivity was assessed by comparing detected
+genes against the MRSA252 GFF3 annotation.
+The evaluation proceeded as follows:
+
+\begin{enumerate}
+    \item GFF3 features of type \textit{CDS} were parsed and their
+          \texttt{gene} and \texttt{product} attributes extracted.
+    \item Each annotated gene was mapped to a VFDB or CARD category using
+          the same keyword matching applied during pipeline execution.
+    \item Per-category recall was computed as:
+          \[ \text{Recall}_c = \frac{|\text{detected}_c|}{|\text{expected}_c|} \]
+          where detected$_c$ is the number of expected genes in category $c$
+          that were found by the pipeline, and expected$_c$ is the total
+          number of such genes in the annotation.
+    \item Undetected genes were further classified into three failure modes:
+          \textit{category\_not\_detected} (no hit in that category),
+          \textit{name\_mismatch} (hit present but keyword did not match),
+          and \textit{partial\_detection} (hit below coverage or identity
+          threshold).
+\end{enumerate}
+
+This failure-mode analysis allowed targeted identification of pipeline
+limitations related to alignment sensitivity versus classification
+coverage.
+
+\section{Software and Reproducibility}
+
+All code is written in Python~3.11 and is available in the project
+repository.
+Core dependencies include BLAST+~\cite{TODO_blast_plus},
+Flye~\cite{TODO_flye}, Unicycler~\cite{TODO_unicycler},
+SQLAlchemy, FastAPI~\cite{TODO_fastapi}, and
+Plotly~\cite{TODO_plotly}.
+A \texttt{requirements.txt} file pins exact package versions.
+The VFDB and CARD databases were frozen at their respective download dates
+(see Section~\ref{sec:databases}) to ensure that any re-run of the pipeline
+produces identical results.

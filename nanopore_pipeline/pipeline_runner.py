@@ -22,6 +22,7 @@ from config import settings
 from nanopore_pipeline.db.manager import DatabaseManager
 from nanopore_pipeline.alignment.wrapper import AlignmentWrapper
 from nanopore_pipeline.assembly.flye_wrapper import FlyeAssembler, AssemblyResult
+from nanopore_pipeline.assembly.unicycler_wrapper import UnicyclerAssembler, UnicyclerResult
 from nanopore_pipeline.classifier.pathogenicity import PathogenicityClassifier, CategoryProfile
 from nanopore_pipeline.reporter.visualisation import PathogenicityReporter
 from nanopore_pipeline.utils.fasta_parser import compute_fasta_stats, FastaStats
@@ -41,6 +42,14 @@ class PipelineResult:
     report_path: Optional[Path]
     json_path: Optional[Path]
     assembly_result: Optional[AssemblyResult] = None
+    annotated_queries: int = 0
+    total_unique_genes: int = 0
+
+    @property
+    def annotated_pct(self) -> float:
+        if self.fasta_stats.total_reads == 0:
+            return 0.0
+        return self.annotated_queries / self.fasta_stats.total_reads * 100
 
 
 class PipelineRunner:
@@ -49,6 +58,7 @@ class PipelineRunner:
         self.db = DatabaseManager(db_url)
         self.aligner = AlignmentWrapper(db_url)
         self.assembler = FlyeAssembler()
+        self.unicycler = UnicyclerAssembler()
         self.classifier = PathogenicityClassifier(db_url)
         self.reporter = PathogenicityReporter()
         logger.info("PipelineRunner initialised")
@@ -65,6 +75,7 @@ class PipelineRunner:
         skip_amr: bool = False,
         word_size: int = 7,
         perform_assembly: bool = False,
+        assembler: str = "flye",
     ) -> PipelineResult:
         fasta_path = Path(fasta_path)
         if not fasta_path.exists():
@@ -82,15 +93,39 @@ class PipelineRunner:
         # ── Step 1.5: Assembly (OPTIONAL) ─────────────────────────────────
         assembly_result: Optional[AssemblyResult] = None
         alignment_input_path = fasta_path  # Default: use raw reads
+        assembly_status: str = "skipped"
 
-        if perform_assembly:
-            logger.info("Step 1.5/6: Assembling reads with Flye")
+        if perform_assembly and assembler != "none":
             assembly_dir = settings.ASSEMBLIES_DIR / sample_name
-            assembly_result = self.assembler.assemble(
-                input_fasta=fasta_path,
-                output_dir=assembly_dir,
-                sample_name=sample_name,
-            )
+
+            if assembler == "unicycler":
+                logger.info("Step 1.5/6: Assembling reads with Unicycler (mode=%s)", self.unicycler.mode)
+                unicycler_result = self.unicycler.assemble(
+                    input_fasta=fasta_path,
+                    output_dir=assembly_dir,
+                    sample_name=sample_name,
+                )
+                # Wrap UnicyclerResult into AssemblyResult so downstream code stays uniform
+                assembly_result = AssemblyResult(
+                    success=unicycler_result.success,
+                    contig_path=unicycler_result.contig_path,
+                    contigs=unicycler_result.contigs,
+                    n50=unicycler_result.n50,
+                    total_bases=unicycler_result.total_bases,
+                    mean_contig_length=unicycler_result.mean_contig_length,
+                    assembly_dir=assembly_dir,
+                    error_message=unicycler_result.error_message,
+                )
+                assembly_status = "unicycler_success" if unicycler_result.success else "unicycler_failed"
+            else:
+                # Default: Flye
+                logger.info("Step 1.5/6: Assembling reads with Flye")
+                assembly_result = self.assembler.assemble(
+                    input_fasta=fasta_path,
+                    output_dir=assembly_dir,
+                    sample_name=sample_name,
+                )
+                assembly_status = "flye_success" if assembly_result.success else "flye_failed"
 
             if assembly_result.success:
                 logger.info(
@@ -121,11 +156,13 @@ class PipelineRunner:
             assembly_n50=assembly_result.n50 if assembly_result and assembly_result.success else None,
             assembly_total_bases=assembly_result.total_bases if assembly_result and assembly_result.success else None,
             assembly_mean_contig_length=assembly_result.mean_contig_length if assembly_result and assembly_result.success else None,
-            assembly_status="success" if assembly_result and assembly_result.success else ("failed" if assembly_result else "skipped"),
+            assembly_status=assembly_status,
         )
 
         # ── Step 3: Align against VFDB ───────────────────────────────────
         vf_hits = 0
+        vf_hit_rows: list = []
+        amr_hit_rows: list = []
         if not skip_vf:
             logger.info("Step 3/6: Aligning against VFDB")
             vf_db = vfdb_blast_db or (settings.VFDB_DIR / "VFDB_setA_nt.fas.blastdb")
@@ -182,6 +219,13 @@ class PipelineRunner:
                 p.category, p.unique_genes, p.hit_count, p.tpm, p.risk_level,
             )
 
+        # ── Compute annotation coverage metrics ──────────────────────────
+        all_query_ids: set[str] = set()
+        all_query_ids.update(h.qseqid for h in vf_hit_rows)
+        all_query_ids.update(h.qseqid for h in amr_hit_rows)
+        annotated_queries = len(all_query_ids)
+        total_unique_genes = sum(p.unique_genes for p in profiles)
+
         # ── Step 6: Generate reports ─────────────────────────────────────
         logger.info("Step 6/6: Generating reports")
         report_path = None
@@ -207,6 +251,8 @@ class PipelineRunner:
             report_path=report_path,
             json_path=json_path,
             assembly_result=assembly_result,
+            annotated_queries=annotated_queries,
+            total_unique_genes=total_unique_genes,
         )
 
     def run_comparison(

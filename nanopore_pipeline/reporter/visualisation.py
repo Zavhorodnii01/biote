@@ -369,13 +369,9 @@ class PathogenicityReporter:
         z: list[list[float]] = []
         text_matrix: list[list[str]] = []
 
-        difficulty_colors = {"Easy": "🟢", "Medium": "🟡", "Hard": "🔴"}
-
         for cat in all_cats:
             row_z: list[float] = []
             row_text: list[str] = []
-            diff = cfg.CATEGORY_DIFFICULTY.get(cat, "Medium")
-            diff_icon = difficulty_colors.get(diff, "")
 
             for tr in test_results:
                 recall_dict = tr.get("recall") or {}
@@ -387,20 +383,35 @@ class PathogenicityReporter:
                     row_text.append(f"{val * 100:.0f}%")
                 elif cat in profiles_map:
                     row_z.append(1.0)
-                    row_text.append("✓")
+                    row_text.append("100%")
                 else:
                     row_z.append(0.0)
-                    row_text.append("—")
+                    row_text.append("0%")
 
             z.append(row_z)
-            # Prefix category label with difficulty icon
             text_matrix.append(row_text)
 
-        # Y-axis labels: category + difficulty badge
+        # Sort rows by first column (T1) ascending — worst-detected categories at top
+        if z and z[0]:
+            order = sorted(range(len(all_cats)), key=lambda i: z[i][0])
+            all_cats   = [all_cats[i]    for i in order]
+            z          = [z[i]           for i in order]
+            text_matrix = [text_matrix[i] for i in order]
+
+        # Y-axis labels: category + full difficulty word
         y_labels = [
-            f"{cat}  [{cfg.CATEGORY_DIFFICULTY.get(cat, '?')[0]}]"
+            f"{cat}  ({cfg.CATEGORY_DIFFICULTY.get(cat, 'Unknown')})"
             for cat in all_cats
         ]
+
+        # Identify which tests have GFF ground truth for subtitle
+        gt_labels = [tr["label"] for tr in test_results if tr.get("recall")]
+        gt_note = (
+            f"Ground-truth GFF recall used for: {', '.join(gt_labels)}. "
+            "Remaining tests show presence/absence (100%/0%)."
+            if gt_labels else
+            "All tests show presence/absence detection (100%/0%)."
+        )
 
         fig = go.Figure(go.Heatmap(
             z=z,
@@ -410,8 +421,8 @@ class PathogenicityReporter:
             texttemplate="%{text}",
             textfont={"size": 11},
             colorscale=[
-                [0.0, "#d62728"],    # red  = not detected
-                [0.5, "#ffbb33"],    # amber = partial
+                [0.0, "#d62728"],    # red   = not detected
+                [0.5, "#ffbb33"],    # amber = partial recall
                 [1.0, "#2ca02c"],    # green = fully detected
             ],
             zmin=0.0,
@@ -425,14 +436,13 @@ class PathogenicityReporter:
 
         fig.update_layout(
             title=(
-                "Benchmark Heatmap — Pathogenicity Gene Detection Rate<br>"
-                "<sup>Category difficulty: [E]=Easy  [M]=Medium  [H]=Hard | "
-                "T4 uses ground-truth GFF recall; T1–T3,T5–T6 use presence/absence</sup>"
+                f"Benchmark Heatmap — Pathogenicity Gene Detection Rate<br>"
+                f"<sup>{gt_note} Sorted by T1 detection (worst → best).</sup>"
             ),
             xaxis=dict(title="Test", side="bottom", tickangle=-20),
             yaxis=dict(title="Category", autorange="reversed"),
             height=max(500, len(all_cats) * 35 + 200),
-            margin=dict(l=220, r=80, t=120, b=80),
+            margin=dict(l=260, r=80, t=130, b=80),
         )
 
         if save_html:

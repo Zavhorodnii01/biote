@@ -42,56 +42,68 @@ TESTS = [
     {
         "name":         "test1_perfect_reference",
         "label":        "T1 Perfect Ref",
-        "description":  "Test 1 — Perfect Reference (E. coli O157:H7)",
+        "description":  "Test 1 — Perfect Reference (E. coli O157:H7, RefSeq NC_002655)",
         "fasta":        settings.SAMPLES_DIR / "ecoli_O157H7_reference.fasta",
         "word_size":    11,    # standard BLAST — perfect DNA, no Nanopore errors
         "gff":          None,
         "ground_truth": False,
+        "in_benchmark":   True,  # known organism — presence/absence meaningful
+        "assembly_mode":  "pre-assembled ref",
     },
     {
         "name":         "test2_simulated_nanopore",
         "label":        "T2 Sim Nanopore",
-        "description":  "Test 2 — Simulated Nanopore (E. coli O157:H7, ~10% error)",
+        "description":  "Test 2 — Simulated Nanopore reads (E. coli O157:H7, ~10% error, derived from T1)",
         "fasta":        settings.SAMPLES_DIR / "ecoli_O157H7_simulated.fasta",
         "word_size":    7,
         "gff":          None,
         "ground_truth": False,
+        "in_benchmark":   True,
+        "assembly_mode":  "raw reads (simulated)",
     },
     {
         "name":         "test3_real_sra",
         "label":        "T3 Real SRA",
-        "description":  "Test 3 — Real Nanopore SRA (E. coli O157:H7, DRR198813)",
+        "description":  "Test 3 — Real Nanopore SRA reads (E. coli O157:H7, SRA accession DRR198813)",
         "fasta":        settings.SAMPLES_DIR / "ecoli_O157H7_real_sra.fasta",
         "word_size":    7,
         "gff":          None,
         "ground_truth": False,
+        "in_benchmark":   True,
+        "assembly_mode":  "raw reads (SRA)",
     },
     {
         "name":         "test4_mrsa_reference",
         "label":        "T4 MRSA RefSeq",
-        "description":  "Test 4 — MRSA RefSeq genome (S. aureus MRSA252, NC_002952) + GFF ground truth",
+        "description":  "Test 4 — MRSA RefSeq genome (S. aureus MRSA252, NC_002952) with GFF ground truth",
         "fasta":        settings.SAMPLES_DIR / "mrsa_reference.fasta",
         "word_size":    11,    # already assembled reference — no Nanopore errors
         "gff":          settings.SAMPLES_DIR / "mrsa_reference.gff",
-        "ground_truth": True,
+        "ground_truth":   True,  # GFF annotation provides exact recall measurement
+        "in_benchmark":   True,
+        "assembly_mode":  "pre-assembled ref",
     },
     {
         "name":         "test5_mrsa_nanopore",
         "label":        "T5 MRSA Nanopore",
-        "description":  "Test 5 — Real Nanopore SRA, single-strain MRSA",
+        "description":  "Test 5 — Real Nanopore SRA, single-strain MRSA (same organism as T4)",
         "fasta":        settings.SAMPLES_DIR / "mrsa_nanopore_sra.fasta",
         "word_size":    7,
         "gff":          None,
         "ground_truth": False,
+        "in_benchmark":   True,
+        "assembly_mode":  "raw reads (SRA)",
     },
     {
         "name":         "test6_metagenomic",
         "label":        "T6 Metagenomic",
-        "description":  "Test 6 — Real Nanopore SRA, environmental/hospital metagenome",
+        "description":  "Test 6 — Real Nanopore SRA, metagenomic hospital sample (multi-species, no ground truth)",
         "fasta":        settings.SAMPLES_DIR / "metagenomic_nanopore_sra.fasta",
         "word_size":    7,
         "gff":          None,
         "ground_truth": False,
+        "in_benchmark":   False,  # excluded: unknown species composition, detection % is meaningless
+        "assembly_mode":  "raw reads (metagenomic)",
     },
 ]
 
@@ -153,6 +165,7 @@ def run_ground_truth_eval(test: dict, result: PipelineResult) -> dict | None:
     report = evaluator.evaluate(ground_truth, result.profiles, result.sample_name)
 
     print(report.summary_table())
+    print(report.detailed_error_table())
 
     # Return recall dict {category: recall_float} for heatmap
     return {c.category: c.recall for c in report.categories}
@@ -160,7 +173,10 @@ def run_ground_truth_eval(test: dict, result: PipelineResult) -> dict | None:
 
 # ── Console comparison table ──────────────────────────────────────────────────
 
-def print_comparison(results: list[tuple[str, PipelineResult, dict | None]]) -> None:
+def print_comparison(
+    results: list[tuple[str, PipelineResult, dict | None]],
+    tests: list[dict] | None = None,
+) -> None:
     RISK_COLORS = {
         "Critical": "\033[91m", "High": "\033[93m",
         "Medium":   "\033[94m", "Low":  "\033[92m", "None": "",
@@ -170,6 +186,14 @@ def print_comparison(results: list[tuple[str, PipelineResult, dict | None]]) -> 
     print("\n" + "=" * 90)
     print("6-WAY PIPELINE BENCHMARK")
     print("=" * 90)
+
+    # Print assembly mode per test (T1/T4 are pre-assembled references; others are raw reads)
+    if tests:
+        print(f"\n{'Assembly mode':<22}", end="")
+        for test in tests:
+            if test["fasta"].exists():
+                print(f"  {test.get('assembly_mode', 'raw reads'):<16}", end="")
+        print()
 
     print(f"\n{'Metric':<22}", end="")
     for label, _, _ in results:
@@ -187,12 +211,18 @@ def print_comparison(results: list[tuple[str, PipelineResult, dict | None]]) -> 
             print(f"  {str(val):<16}", end="")
         print()
 
-    row("Total reads",      lambda r: f"{r.fasta_stats.total_reads:,}")
-    row("Total bases (Mb)", lambda r: f"{r.fasta_stats.total_bases / 1e6:.1f}")
-    row("N50",              lambda r: f"{r.fasta_stats.n50:,} bp")
-    row("GC content",       lambda r: f"{r.fasta_stats.mean_gc_content:.1f}%")
-    row("VF hits",          lambda r: str(r.vf_hits))
-    row("AMR hits",         lambda r: str(r.amr_hits))
+    row("Total reads",        lambda r: f"{r.fasta_stats.total_reads:,}")
+    row("Total bases (Mb)",   lambda r: f"{r.fasta_stats.total_bases / 1e6:.1f}")
+    row("N50",                lambda r: f"{r.fasta_stats.n50:,} bp")
+    row("GC content",         lambda r: f"{r.fasta_stats.mean_gc_content:.1f}%")
+    row("Error rate (est.)",  lambda r: "~0%  (ref)" if r.fasta_stats.n50 > 1_000_000
+                                        else "~10% (sim)" if "simulated" in r.sample_name
+                                        else "~10% (real)")
+    row("Annotated reads",    lambda r: f"{r.annotated_queries:,}")
+    row("Annotation %",       lambda r: f"{r.annotated_pct:.1f}%")
+    row("Total unique genes", lambda r: str(r.total_unique_genes))
+    row("VF hits",            lambda r: str(r.vf_hits))
+    row("AMR hits",           lambda r: str(r.amr_hits))
 
     # Category table
     all_cats = sorted({p.category for _, r, _ in results for p in r.profiles})
@@ -200,17 +230,18 @@ def print_comparison(results: list[tuple[str, PipelineResult, dict | None]]) -> 
         print("\n  No pathogenicity profiles detected in any test.")
         return
 
-    print(f"\n{'Category':<26} {'Diff':>4}", end="")
+    print(f"\n{'Category':<26} {'Detect.':>7}", end="")
     for label, _, _ in results:
         print(f"  {label[:8]:<8} {'Hits':>4} {'Risk':<6}", end="")
     print()
-    print("-" * (32 + 20 * len(results)))
+    print("-" * (35 + 20 * len(results)))
 
     for cat in all_cats:
-        diff = settings.CATEGORY_DIFFICULTY.get(cat, "?")[0]   # E/M/H
+        diff = settings.CATEGORY_DIFFICULTY.get(cat, "Unknown")
+        diff_short = diff[0]   # E/M/H
         diff_colors = {"E": "\033[92m", "M": "\033[93m", "H": "\033[91m"}
-        diff_color = diff_colors.get(diff, "")
-        print(f"{cat:<26} {diff_color}{diff:>4}{RESET}", end="")
+        diff_color = diff_colors.get(diff_short, "")
+        print(f"{cat:<26} {diff_color}{diff:<7}{RESET}", end="")
         for _, r, recall_dict in results:
             profile = next((p for p in r.profiles if p.category == cat), None)
             if profile:
@@ -228,22 +259,31 @@ def print_comparison(results: list[tuple[str, PipelineResult, dict | None]]) -> 
 
     print("=" * 90)
     print("\nNotes:")
-    print("  Diff column: E=Easy  M=Medium  H=Hard (bioinformatic detectability)")
-    print("  T4 hits column shows ground-truth recall % when GFF is available")
+    print("  Detect. column: Easy/Medium/Hard = bioinformatic detectability of the gene category")
+    print("  T4 hits column shows ground-truth recall % (from GFF annotation)")
+    print("  T6 is excluded from benchmark heatmap (metagenomic — no known species composition)")
 
 
 # ── Benchmark heatmap ─────────────────────────────────────────────────────────
 
-def generate_heatmap(results: list[tuple[str, PipelineResult, dict | None]]) -> None:
+def generate_heatmap(
+    results: list[tuple[str, PipelineResult, dict | None]],
+    tests: list[dict],
+) -> None:
     reporter = PathogenicityReporter()
     test_data = []
-    for label, r, recall_dict in results:
+    for (label, r, recall_dict), test in zip(results, tests):
+        if not test.get("in_benchmark", True):
+            continue
         test_data.append({
             "label":      label,
             "profiles":   r.profiles,
             "recall":     recall_dict,
             "difficulty": settings.CATEGORY_DIFFICULTY,
         })
+    if not test_data:
+        print("\n[WARN] No benchmark-eligible tests found, skipping heatmap.")
+        return
     fig = reporter.plot_benchmark_heatmap(test_data)
     out = settings.RESULTS_DIR / "benchmark_heatmap.html"
     print(f"\nBenchmark heatmap saved -> {out}")
@@ -289,8 +329,8 @@ def main():
         print("No test inputs found. Check data/samples/ directory.")
         return
 
-    print_comparison(results)
-    generate_heatmap(results)
+    print_comparison(results, TESTS)
+    generate_heatmap(results, TESTS)
 
     print("\nReports saved to data/results/:")
     for label, r, _ in results:

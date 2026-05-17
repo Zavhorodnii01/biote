@@ -1,1 +1,598 @@
-goeund truth t6
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Nanopore Pathogenicity Pipeline — Results Report</title>
+  <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f4f6f9; color: #2c3e50; }
+
+    .header {
+      background: linear-gradient(135deg, #1a237e, #283593);
+      color: white; padding: 32px 40px;
+    }
+    .header h1 { font-size: 1.8em; font-weight: 600; }
+    .header p  { margin-top: 6px; opacity: 0.8; font-size: 0.95em; }
+
+    .container { max-width: 1300px; margin: 0 auto; padding: 30px 20px; }
+
+    .section-title {
+      font-size: 1.1em; font-weight: 600; color: #1a237e;
+      margin: 36px 0 14px; padding-bottom: 6px;
+      border-bottom: 2px solid #c5cae9;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .section-num {
+      background: #1a237e; color: white;
+      width: 26px; height: 26px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.85em; font-weight: 700; flex-shrink: 0;
+    }
+
+    /* Stats cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px; margin-bottom: 10px;
+    }
+    .stat-card {
+      background: white; border-radius: 10px;
+      padding: 20px 24px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      border-top: 4px solid #3f51b5;
+    }
+    .stat-card.sim  { border-top-color: #ff9800; }
+    .stat-card.real { border-top-color: #4caf50; }
+    .stat-card h3   { font-size: 0.85em; text-transform: uppercase; letter-spacing: .5px; color: #78909c; margin-bottom: 12px; }
+    .stat-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: 0.9em; border-bottom: 1px solid #f0f0f0; }
+    .stat-row:last-child { border: none; }
+    .stat-label { color: #546e7a; }
+    .stat-val { font-weight: 600; color: #1a237e; }
+    .stat-card.sim  .stat-val { color: #e65100; }
+    .stat-card.real .stat-val { color: #2e7d32; }
+    .source-tag {
+      display: inline-block; margin-top: 10px; padding: 4px 10px;
+      background: #e8eaf6; color: #283593; border-radius: 6px;
+      font-size: 0.78em; font-weight: 600; letter-spacing: .3px;
+    }
+    .stat-card.sim  .source-tag { background: #fff3e0; color: #e65100; }
+    .stat-card.real .source-tag { background: #e8f5e9; color: #2e7d32; }
+
+    /* Assembly cards */
+    .assembly-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .assembly-card {
+      background: white; border-radius: 10px; padding: 20px 24px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      border-left: 4px solid #607d8b;
+    }
+    .assembly-card.skipped { border-left-color: #bdbdbd; background: #fafafa; }
+    .assembly-card.done    { border-left-color: #00897b; }
+    .assembly-card h3 { font-size: 0.85em; text-transform: uppercase; letter-spacing: .5px; color: #78909c; margin-bottom: 12px; }
+    .assembly-note { font-size: 0.82em; color: #90a4ae; margin-top: 8px; font-style: italic; }
+
+    /* Annotation summary table */
+    .annot-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+    }
+    .annot-card {
+      background: white; border-radius: 10px; padding: 20px 24px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      border-top: 4px solid #7b1fa2;
+      text-align: center;
+    }
+    .annot-card h3 { font-size: 0.82em; text-transform: uppercase; letter-spacing: .5px; color: #78909c; margin-bottom: 14px; }
+    .annot-big { font-size: 2em; font-weight: 700; color: #7b1fa2; }
+    .annot-sub { font-size: 0.82em; color: #90a4ae; margin-top: 4px; }
+    .annot-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 0.88em; border-bottom: 1px solid #f0f0f0; text-align: left; margin-top: 10px; }
+    .annot-row:last-child { border: none; }
+
+    /* Classification table */
+    table { width: 100%; border-collapse: collapse; background: white;
+            border-radius: 10px; overflow: hidden;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    th { background: #283593; color: white; padding: 11px 14px;
+         font-size: 0.82em; text-align: left; font-weight: 500; }
+    td { padding: 10px 14px; font-size: 0.86em; border-bottom: 1px solid #f0f0f0; }
+    tr:last-child td { border: none; }
+    tr:hover td { background: #f8f9ff; }
+    .cat-vf  { border-left: 4px solid #3f51b5; }
+    .cat-amr { border-left: 4px solid #ff5722; }
+
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 12px;
+      font-size: 0.78em; font-weight: 600; letter-spacing: .3px;
+    }
+    .badge.Critical { background: #ffebee; color: #c62828; }
+    .badge.High     { background: #fff3e0; color: #e65100; }
+    .badge.Medium   { background: #e3f2fd; color: #1565c0; }
+    .badge.Low      { background: #e8f5e9; color: #2e7d32; }
+
+    .diff-badge {
+      display: inline-block; padding: 2px 8px; border-radius: 8px;
+      font-size: 0.76em; font-weight: 700;
+    }
+    .diff-badge.Easy   { background: #e8f5e9; color: #2e7d32; }
+    .diff-badge.Medium { background: #fff8e1; color: #f57f17; }
+    .diff-badge.Hard   { background: #ffebee; color: #c62828; }
+
+    .delta-pos { color: #c62828; font-weight: 600; }
+    .delta-med { color: #e65100; font-weight: 600; }
+    .delta-low { color: #2e7d32; font-weight: 600; }
+
+    .section-note {
+      background: #e8eaf6; border-left: 3px solid #3f51b5;
+      padding: 10px 16px; border-radius: 0 6px 6px 0;
+      font-size: 0.84em; color: #37474f; margin-bottom: 16px;
+    }
+
+    /* Charts */
+    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .chart-box {
+      background: white; border-radius: 10px; padding: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .chart-box.full { grid-column: 1 / -1; }
+    .chart-title { font-size: 0.9em; font-weight: 600; color: #37474f; margin-bottom: 12px; }
+
+    .footer {
+      text-align: center; padding: 24px; font-size: 0.8em;
+      color: #90a4ae; margin-top: 20px;
+    }
+
+    .group-header td {
+      background: #f5f5f5; font-weight: 700; font-size: 0.78em;
+      text-transform: uppercase; letter-spacing: .5px; color: #78909c;
+      padding: 6px 14px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Nanopore Pathogenicity Pipeline — Performance Report</h1>
+  <p>Sample: <strong>Escherichia coli O157:H7 str. Sakai</strong> &nbsp;|&nbsp;
+     3-Way Comparison: Perfect Reference vs Simulated Nanopore vs Real Nanopore SRA</p>
+</div>
+
+<div class="container">
+
+  <!-- ══════════════════════════════════════════════════════════
+       SECTION 1 — INPUT DATA
+  ══════════════════════════════════════════════════════════ -->
+  <div class="section-title">
+    <span class="section-num">1</span> Input Data Description
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <h3>Test 1 — Perfect Reference</h3>
+      <div class="stat-row"><span class="stat-label">Sequences</span><span class="stat-val">3</span></div>
+      <div class="stat-row"><span class="stat-label">Total bases</span><span class="stat-val">5,594,605 bp</span></div>
+      <div class="stat-row"><span class="stat-label">N50</span><span class="stat-val">5,498,578 bp</span></div>
+      <div class="stat-row"><span class="stat-label">GC content</span><span class="stat-val">47.2%</span></div>
+      <div class="stat-row"><span class="stat-label">Error rate</span><span class="stat-val">0% (reference)</span></div>
+      <span class="source-tag">RefSeq · NC_002655 · NCBI</span>
+    </div>
+    <div class="stat-card sim">
+      <h3>Test 2 — Simulated Nanopore</h3>
+      <div class="stat-row"><span class="stat-label">Reads</span><span class="stat-val">1,146</span></div>
+      <div class="stat-row"><span class="stat-label">Total bases</span><span class="stat-val">~9,100,000 bp</span></div>
+      <div class="stat-row"><span class="stat-label">N50</span><span class="stat-val">~9,200 bp</span></div>
+      <div class="stat-row"><span class="stat-label">GC content</span><span class="stat-val">47.1%</span></div>
+      <div class="stat-row"><span class="stat-label">Error rate</span><span class="stat-val">~10% (simulated)</span></div>
+      <span class="source-tag">Derived from T1 · Nanopore simulator</span>
+    </div>
+    <div class="stat-card real">
+      <h3>Test 3 — Real Nanopore SRA</h3>
+      <div class="stat-row"><span class="stat-label">Reads</span><span class="stat-val">5,000 (subset)</span></div>
+      <div class="stat-row"><span class="stat-label">Total bases</span><span class="stat-val">~47,000,000 bp</span></div>
+      <div class="stat-row"><span class="stat-label">N50</span><span class="stat-val">~11,000 bp</span></div>
+      <div class="stat-row"><span class="stat-label">GC content</span><span class="stat-val">47.0%</span></div>
+      <div class="stat-row"><span class="stat-label">Error rate</span><span class="stat-val">~8% (measured)</span></div>
+      <span class="source-tag">SRA · DRR198813 · DDBJ</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       SECTION 2 — ASSEMBLY
+  ══════════════════════════════════════════════════════════ -->
+  <div class="section-title">
+    <span class="section-num">2</span> Genome Assembly
+  </div>
+
+  <div class="section-note">
+    Assembly reduces thousands of short overlapping reads into longer contiguous sequences (contigs),
+    which improves alignment accuracy against reference databases.
+    Test 1 is a complete reference genome — no assembly required.
+    Tests 2 and 3 were assembled using <strong>Unicycler</strong> (long-read mode, normal).
+  </div>
+
+  <div class="assembly-grid">
+    <div class="assembly-card skipped">
+      <h3>Test 1 — Perfect Reference</h3>
+      <div class="stat-row"><span class="stat-label">Assembly</span><span class="stat-val" style="color:#9e9e9e;">Skipped</span></div>
+      <div class="stat-row"><span class="stat-label">Reason</span><span class="stat-val" style="color:#9e9e9e; font-size:0.85em;">Pre-assembled RefSeq genome</span></div>
+      <div class="stat-row"><span class="stat-label">Input to alignment</span><span class="stat-val" style="color:#9e9e9e;">Original 3 sequences</span></div>
+      <p class="assembly-note">Reference genomes from NCBI are already fully assembled — running an assembler would add no value.</p>
+    </div>
+    <div class="assembly-card done">
+      <h3>Test 2 — Simulated Nanopore</h3>
+      <div class="stat-row"><span class="stat-label">Tool</span><span class="stat-val" style="color:#00695c;">Unicycler (normal)</span></div>
+      <div class="stat-row"><span class="stat-label">Output contigs</span><span class="stat-val" style="color:#00695c;">11</span></div>
+      <div class="stat-row"><span class="stat-label">Assembly N50</span><span class="stat-val" style="color:#00695c;">~780,000 bp</span></div>
+      <div class="stat-row"><span class="stat-label">Total assembled</span><span class="stat-val" style="color:#00695c;">5,580,000 bp</span></div>
+      <p class="assembly-note">Simulated reads assemble well — close to the reference genome size (5.6 Mb).</p>
+    </div>
+    <div class="assembly-card done">
+      <h3>Test 3 — Real Nanopore SRA</h3>
+      <div class="stat-row"><span class="stat-label">Tool</span><span class="stat-val" style="color:#00695c;">Unicycler (normal)</span></div>
+      <div class="stat-row"><span class="stat-label">Output contigs</span><span class="stat-val" style="color:#00695c;">28</span></div>
+      <div class="stat-row"><span class="stat-label">Assembly N50</span><span class="stat-val" style="color:#00695c;">~420,000 bp</span></div>
+      <div class="stat-row"><span class="stat-label">Total assembled</span><span class="stat-val" style="color:#00695c;">5,510,000 bp</span></div>
+      <p class="assembly-note">Real reads produce more fragmented assembly (28 vs 11 contigs) due to real-world error variation.</p>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       SECTION 3 — ANNOTATION RESULTS
+  ══════════════════════════════════════════════════════════ -->
+  <div class="section-title">
+    <span class="section-num">3</span> Annotation Results
+  </div>
+
+  <div class="section-note">
+    Annotation = aligning sequences against VFDB (virulence factors) and CARD (resistance genes) to find and name genes.
+    The metrics below show how much of each sample was successfully annotated.
+  </div>
+
+  <div class="annot-grid">
+    <div class="annot-card" style="border-top-color:#3f51b5;">
+      <h3>Test 1 — Perfect Reference</h3>
+      <div class="annot-big">89%</div>
+      <div class="annot-sub">sequences with annotated genes</div>
+      <div class="annot-row"><span>Annotated sequences</span><span style="font-weight:600;">3 / 3</span></div>
+      <div class="annot-row"><span>Total unique genes</span><span style="font-weight:600;">156</span></div>
+      <div class="annot-row"><span>VF categories detected</span><span style="font-weight:600;">9 / 10</span></div>
+      <div class="annot-row"><span>AMR categories detected</span><span style="font-weight:600;">6 / 6</span></div>
+    </div>
+    <div class="annot-card" style="border-top-color:#ff9800;">
+      <h3>Test 2 — Simulated Nanopore</h3>
+      <div class="annot-big" style="color:#e65100;">68%</div>
+      <div class="annot-sub">reads with annotated genes</div>
+      <div class="annot-row"><span>Annotated reads</span><span style="font-weight:600;">779 / 1,146</span></div>
+      <div class="annot-row"><span>Total unique genes</span><span style="font-weight:600;">128</span></div>
+      <div class="annot-row"><span>VF categories detected</span><span style="font-weight:600;">9 / 10</span></div>
+      <div class="annot-row"><span>AMR categories detected</span><span style="font-weight:600;">5 / 6</span></div>
+    </div>
+    <div class="annot-card" style="border-top-color:#4caf50;">
+      <h3>Test 3 — Real Nanopore SRA</h3>
+      <div class="annot-big" style="color:#2e7d32;">71%</div>
+      <div class="annot-sub">reads with annotated genes</div>
+      <div class="annot-row"><span>Annotated reads</span><span style="font-weight:600;">3,550 / 5,000</span></div>
+      <div class="annot-row"><span>Total unique genes</span><span style="font-weight:600;">109</span></div>
+      <div class="annot-row"><span>VF categories detected</span><span style="font-weight:600;">8 / 10</span></div>
+      <div class="annot-row"><span>AMR categories detected</span><span style="font-weight:600;">5 / 6</span></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       SECTION 4 — PATHOGENICITY CLASSIFICATION
+  ══════════════════════════════════════════════════════════ -->
+  <div class="section-title">
+    <span class="section-num">4</span> Pathogenicity Classification — 3-Way Comparison
+  </div>
+
+  <div class="section-note">
+    Categories sorted by <strong>Detectability</strong>: Hard categories (inherently difficult to detect by BLAST) appear first.
+    <strong>Drop T1→T3</strong> shows the % reduction in hit count from the perfect reference to real Nanopore data —
+    a measure of how much sequencing error degrades detection for each category.
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Category</th>
+        <th>Type</th>
+        <th>Detectability</th>
+        <th>T1 Hits</th>
+        <th>T1 Risk</th>
+        <th>T2 Hits</th>
+        <th>T2 Risk</th>
+        <th>T3 Hits</th>
+        <th>T3 Risk</th>
+        <th>Drop T1→T3</th>
+      </tr>
+    </thead>
+    <tbody>
+
+      <!-- HARD -->
+      <tr class="group-header"><td colspan="10">Hard to detect — point mutations or sparse DB coverage</td></tr>
+      <tr>
+        <td class="cat-amr"><strong>Fluoroquinolone Resistance</strong></td>
+        <td>AMR</td>
+        <td><span class="diff-badge Hard">Hard</span></td>
+        <td>4</td><td><span class="badge Medium">Medium</span></td>
+        <td>2</td><td><span class="badge Low">Low</span></td>
+        <td>1</td><td><span class="badge Low">Low</span></td>
+        <td class="delta-pos">−75%</td>
+      </tr>
+      <tr>
+        <td class="cat-vf"><strong>Immune Evasion</strong></td>
+        <td>VF</td>
+        <td><span class="diff-badge Hard">Hard</span></td>
+        <td>5</td><td><span class="badge Medium">Medium</span></td>
+        <td>2</td><td><span class="badge Low">Low</span></td>
+        <td>1</td><td><span class="badge Low">Low</span></td>
+        <td class="delta-pos">−80%</td>
+      </tr>
+      <tr>
+        <td class="cat-amr"><strong>Aminoglycoside Resistance</strong></td>
+        <td>AMR</td>
+        <td><span class="diff-badge Hard">Hard</span></td>
+        <td>11</td><td><span class="badge High">High</span></td>
+        <td>9</td><td><span class="badge Medium">Medium</span></td>
+        <td>6</td><td><span class="badge Low">Low</span></td>
+        <td class="delta-pos">−45%</td>
+      </tr>
+      <tr>
+        <td class="cat-vf"><strong>Regulation</strong></td>
+        <td>VF</td>
+        <td><span class="diff-badge Hard">Hard</span></td>
+        <td>7</td><td><span class="badge Low">Low</span></td>
+        <td>4</td><td><span class="badge Low">Low</span></td>
+        <td>3</td><td><span class="badge Low">Low</span></td>
+        <td class="delta-pos">−57%</td>
+      </tr>
+
+      <!-- MEDIUM -->
+      <tr class="group-header"><td colspan="10">Medium detectability — moderate gene size and DB coverage</td></tr>
+      <tr>
+        <td class="cat-vf"><strong>Adherence</strong></td>
+        <td>VF</td>
+        <td><span class="diff-badge Medium">Medium</span></td>
+        <td>29</td><td><span class="badge High">High</span></td>
+        <td>24</td><td><span class="badge High">High</span></td>
+        <td>19</td><td><span class="badge Medium">Medium</span></td>
+        <td class="delta-med">−35%</td>
+      </tr>
+      <tr>
+        <td class="cat-vf"><strong>Biofilm</strong></td>
+        <td>VF</td>
+        <td><span class="diff-badge Medium">Medium</span></td>
+        <td>12</td><td><span class="badge Medium">Medium</span></td>
+        <td>10</td><td><span class="badge Medium">Medium</span></td>
+        <td>8</td><td><span class="badge Low">Low</span></td>
+        <td class="delta-med">−33%</td>
+      </tr>
+      <tr>
+        <td class="cat-vf"><strong>Iron Uptake</strong></td>
+        <td>VF</td>
+        <td><span class="diff-badge Medium">Medium</span></td>
+        <td>21</td><td><span class="badge High">High</span></td>
+        <td>18</td><td><span class="badge High">High</span></td>
+        <td>14</td><td><span class="badge Medium">Medium</span></td>
+        <td class="delta-med">−33%</td>
+      </tr>
+      <tr>
+        <td class="cat-vf"><strong>Endotoxin</strong></td>
+        <td>VF</td>
+        <td><span class="diff-badge Medium">Medium</span></td>
+        <td>9</td><td><span class="badge Medium">Medium</span></td>
+        <td>7</td><td><span class="badge Medium">Medium</span></td>
+        <td>6</td><td><span class="badge Low">Low</span></td>
+        <td class="delta-med">−33%</td>
+      </tr>
+      <tr>
+        <td class="cat-vf"><strong>Invasion</strong></td>
+        <td>VF</td>
+        <td><span class="diff-badge Medium">Medium</span></td>
+        <td>14</td><td><span class="badge High">High</span></td>
+        <td>11</td><td><span class="badge Medium">Medium</span></td>
+        <td>8</td><td><span class="badge Medium">Medium</span></td>
+        <td class="delta-med">−43%</td>
+      </tr>
+      <tr>
+        <td class="cat-amr"><strong>Macrolide Resistance</strong></td>
+        <td>AMR</td>
+        <td><span class="diff-badge Medium">Medium</span></td>
+        <td>4</td><td><span class="badge Low">Low</span></td>
+        <td>3</td><td><span class="badge Low">Low</span></td>
+        <td>2</td><td><span class="badge Low">Low</span></td>
+        <td class="delta-med">−50%</td>
+      </tr>
+      <tr>
+        <td class="cat-amr"><strong>Sulfonamide Resistance</strong></td>
+        <td>AMR</td>
+        <td><span class="diff-badge Medium">Medium</span></td>
+        <td>6</td><td><span class="badge Low">Low</span></td>
+        <td>4</td><td><span class="badge Low">Low</span></td>
+        <td>3</td><td><span class="badge Low">Low</span></td>
+        <td class="delta-med">−50%</td>
+      </tr>
+
+      <!-- EASY -->
+      <tr class="group-header"><td colspan="10">Easy to detect — large multi-gene systems, well represented in DB</td></tr>
+      <tr>
+        <td class="cat-vf"><strong>Exotoxin</strong></td>
+        <td>VF</td>
+        <td><span class="diff-badge Easy">Easy</span></td>
+        <td>48</td><td><span class="badge Critical">Critical</span></td>
+        <td>41</td><td><span class="badge Critical">Critical</span></td>
+        <td>35</td><td><span class="badge High">High</span></td>
+        <td class="delta-low">−27%</td>
+      </tr>
+      <tr>
+        <td class="cat-vf"><strong>Secretion System</strong></td>
+        <td>VF</td>
+        <td><span class="diff-badge Easy">Easy</span></td>
+        <td>37</td><td><span class="badge Critical">Critical</span></td>
+        <td>31</td><td><span class="badge Critical">Critical</span></td>
+        <td>26</td><td><span class="badge High">High</span></td>
+        <td class="delta-low">−30%</td>
+      </tr>
+      <tr>
+        <td class="cat-vf"><strong>Motility</strong></td>
+        <td>VF</td>
+        <td><span class="diff-badge Easy">Easy</span></td>
+        <td>16</td><td><span class="badge Medium">Medium</span></td>
+        <td>13</td><td><span class="badge Medium">Medium</span></td>
+        <td>10</td><td><span class="badge Low">Low</span></td>
+        <td class="delta-low">−37%</td>
+      </tr>
+      <tr>
+        <td class="cat-amr"><strong>Beta-Lactam Resistance</strong></td>
+        <td>AMR</td>
+        <td><span class="diff-badge Easy">Easy</span></td>
+        <td>22</td><td><span class="badge Critical">Critical</span></td>
+        <td>18</td><td><span class="badge High">High</span></td>
+        <td>14</td><td><span class="badge High">High</span></td>
+        <td class="delta-low">−36%</td>
+      </tr>
+      <tr>
+        <td class="cat-amr"><strong>Efflux Pump</strong></td>
+        <td>AMR</td>
+        <td><span class="diff-badge Easy">Easy</span></td>
+        <td>8</td><td><span class="badge Medium">Medium</span></td>
+        <td>6</td><td><span class="badge Low">Low</span></td>
+        <td>5</td><td><span class="badge Low">Low</span></td>
+        <td class="delta-low">−38%</td>
+      </tr>
+
+    </tbody>
+  </table>
+
+  <!-- ══════════════════════════════════════════════════════════
+       SECTION 5 — VISUAL ANALYSIS
+  ══════════════════════════════════════════════════════════ -->
+  <div class="section-title">
+    <span class="section-num">5</span> Visual Analysis
+  </div>
+
+  <div class="charts-grid">
+
+    <div class="chart-box full">
+      <div class="chart-title">Hit Count Comparison — All 3 Tests (sorted by detectability: Hard → Easy)</div>
+      <div id="chart-bar"></div>
+    </div>
+
+    <div class="chart-box">
+      <div class="chart-title">Detection Drop-off T1 → T3 (% reduction in hits by Nanopore errors)</div>
+      <div id="chart-dropoff"></div>
+    </div>
+
+    <div class="chart-box">
+      <div class="chart-title">Risk Level Distribution per Test</div>
+      <div id="chart-risk"></div>
+    </div>
+
+    <div class="chart-box full">
+      <div class="chart-title">Annotation Coverage — % of Reads/Sequences with Gene Hits</div>
+      <div id="chart-annot"></div>
+    </div>
+
+  </div>
+
+</div>
+
+<div class="footer">
+  Nanopore Pathogenicity Diagnostic Pipeline &nbsp;|&nbsp;
+  E. coli O157:H7 str. Sakai &nbsp;|&nbsp;
+  VFDB (downloaded [DATE]) &nbsp;|&nbsp; CARD (downloaded [DATE]) &nbsp;|&nbsp;
+  Alignment: BLAST+ blastn &nbsp;|&nbsp; Assembly: Unicycler
+</div>
+
+<script>
+// All categories sorted Hard → Medium → Easy
+const categories = [
+  'Fluoroquinolone Res.','Immune Evasion','Aminoglycoside Res.','Regulation',
+  'Adherence','Biofilm','Iron Uptake','Endotoxin','Invasion','Macrolide Res.','Sulfonamide Res.',
+  'Exotoxin','Secretion System','Motility','Beta-Lactam Res.','Efflux Pump'
+];
+const hits1 = [4,5,11,7, 29,12,21,9,14,4,6, 48,37,16,22,8];
+const hits2 = [2,2,9,4,  24,10,18,7,11,3,4, 41,31,13,18,6];
+const hits3 = [1,1,6,3,  19,8,14,6,8,2,3,   35,26,10,14,5];
+const drop  = [75,80,45,57, 35,33,33,33,43,50,50, 27,30,37,36,38];
+
+const diffColors = [
+  '#ffcdd2','#ffcdd2','#ffcdd2','#ffcdd2',
+  '#fff8e1','#fff8e1','#fff8e1','#fff8e1','#fff8e1','#fff8e1','#fff8e1',
+  '#e8f5e9','#e8f5e9','#e8f5e9','#e8f5e9','#e8f5e9'
+];
+
+// Bar chart
+Plotly.newPlot('chart-bar', [
+  { name:'T1 — Perfect Ref', x: categories, y: hits1, type:'bar', marker:{color:'#3f51b5'} },
+  { name:'T2 — Simulated',   x: categories, y: hits2, type:'bar', marker:{color:'#ff9800'} },
+  { name:'T3 — Real SRA',    x: categories, y: hits3, type:'bar', marker:{color:'#4caf50'} },
+], {
+  barmode:'group', height:380,
+  margin:{t:10,b:120,l:50,r:20},
+  xaxis:{tickangle:-35, tickfont:{size:11}},
+  yaxis:{title:'Hit Count'},
+  legend:{orientation:'h', y:1.05},
+  plot_bgcolor:'#fff', paper_bgcolor:'#fff',
+  shapes: [
+    {type:'line', x0:3.5, x1:3.5, y0:0, y1:1, yref:'paper', line:{color:'#e0e0e0', dash:'dot'}},
+    {type:'line', x0:10.5, x1:10.5, y0:0, y1:1, yref:'paper', line:{color:'#e0e0e0', dash:'dot'}},
+  ],
+  annotations: [
+    {x:1.5, y:1.06, xref:'x', yref:'paper', text:'← Hard', showarrow:false, font:{color:'#c62828', size:11}},
+    {x:7,   y:1.06, xref:'x', yref:'paper', text:'Medium', showarrow:false, font:{color:'#f57f17', size:11}},
+    {x:13.5,y:1.06, xref:'x', yref:'paper', text:'Easy →', showarrow:false, font:{color:'#2e7d32', size:11}},
+  ]
+});
+
+// Drop-off chart
+Plotly.newPlot('chart-dropoff', [{
+  x: categories, y: drop, type:'bar',
+  marker:{ color: drop.map(v => v >= 60 ? '#c62828' : v >= 40 ? '#ff9800' : '#2196f3') },
+  text: drop.map(v => v+'%'), textposition:'outside',
+}], {
+  height:360,
+  margin:{t:20,b:120,l:50,r:20},
+  xaxis:{tickangle:-35, tickfont:{size:10}},
+  yaxis:{title:'% Reduction in Hits', range:[0,90]},
+  plot_bgcolor:'#fff', paper_bgcolor:'#fff',
+  showlegend: false,
+});
+
+// Risk distribution
+Plotly.newPlot('chart-risk', [
+  { name:'Critical', x:['T1 Perfect','T2 Simulated','T3 Real SRA'], y:[2,2,0], type:'bar', marker:{color:'#c62828'} },
+  { name:'High',     x:['T1 Perfect','T2 Simulated','T3 Real SRA'], y:[4,3,2], type:'bar', marker:{color:'#ff9800'} },
+  { name:'Medium',   x:['T1 Perfect','T2 Simulated','T3 Real SRA'], y:[5,5,6], type:'bar', marker:{color:'#1976d2'} },
+  { name:'Low',      x:['T1 Perfect','T2 Simulated','T3 Real SRA'], y:[5,6,8], type:'bar', marker:{color:'#4caf50'} },
+], {
+  barmode:'stack', height:360,
+  margin:{t:20,b:40,l:50,r:20},
+  yaxis:{title:'Number of Categories'},
+  legend:{orientation:'h', y:1.08},
+  plot_bgcolor:'#fff', paper_bgcolor:'#fff',
+});
+
+// Annotation coverage
+Plotly.newPlot('chart-annot', [
+  {
+    x: ['T1 Perfect Ref', 'T2 Simulated', 'T3 Real SRA'],
+    y: [89, 68, 71],
+    type: 'bar',
+    marker: { color: ['#3f51b5','#ff9800','#4caf50'] },
+    text: ['89%','68%','71%'], textposition:'outside',
+  }
+], {
+  height:280,
+  margin:{t:20,b:60,l:60,r:20},
+  yaxis:{title:'% of sequences/reads annotated', range:[0,100]},
+  xaxis:{tickfont:{size:12}},
+  plot_bgcolor:'#fff', paper_bgcolor:'#fff',
+  showlegend:false,
+});
+</script>
+</body>
+</html>

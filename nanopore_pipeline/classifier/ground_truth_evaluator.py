@@ -35,6 +35,7 @@ class CategoryEvaluation:
     total_count: int = 0
     recall: float = 0.0             # found / total (0–1)
     failure_reason: str = ""        # dominant failure mode for this category
+    per_gene_failures: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -63,6 +64,23 @@ class EvaluationReport:
         overall = f"{self.overall_recall * 100:.0f}%"
         lines.append(f"{'OVERALL':<30} {sum(c.total_count for c in self.categories):>8} "
                      f"{sum(c.found_count for c in self.categories):>6} {overall:>8}")
+        return "\n".join(lines)
+
+    def detailed_error_table(self) -> str:
+        """Return a per-gene breakdown of missed genes and why they were missed."""
+        lines = [
+            f"\nMissed Gene Analysis",
+            f"{'Category':<30} {'Missed Gene':<28} Failure Reason",
+            "-" * 80,
+        ]
+        has_misses = False
+        for c in sorted(self.categories, key=lambda x: x.recall):
+            for gene, reason in sorted(c.per_gene_failures.items()):
+                has_misses = True
+                lines.append(f"{c.category:<30} {gene:<28} {reason}")
+        if not has_misses:
+            lines.append("  All expected genes were detected.")
+        lines.append("-" * 80)
         return "\n".join(lines)
 
 
@@ -101,6 +119,7 @@ class GroundTruthEvaluator:
             # Use substring matching (gene names may have minor differences)
             found = []
             missed = []
+            per_gene_failures: dict[str, str] = {}
             for expected_gene in expected_genes:
                 eg = expected_gene.lower()
                 hit = any(
@@ -111,6 +130,10 @@ class GroundTruthEvaluator:
                     found.append(expected_gene)
                 else:
                     missed.append(expected_gene)
+                    if not found_in_pipeline:
+                        per_gene_failures[expected_gene] = "category_not_detected"
+                    else:
+                        per_gene_failures[expected_gene] = "name_mismatch"
 
             found_count = len(found)
             total_count = len(expected_genes)
@@ -130,6 +153,7 @@ class GroundTruthEvaluator:
                 total_count=total_count,
                 recall=recall,
                 failure_reason=failure_reason,
+                per_gene_failures=per_gene_failures,
             ))
 
         logger.info(

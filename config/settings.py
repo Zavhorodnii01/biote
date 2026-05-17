@@ -80,9 +80,8 @@ VF_CATEGORIES = {
 
 AMR_CATEGORIES = {
     "Beta-Lactam Resistance": ["beta-lactam", "oxa", "tem", "shv", "ctx-m", "ndm", "kpc", "vim", "imp"],
-    "Aminoglycoside Resistance": ["aminoglycoside", "aac", "ant", "aph"],
+    "Aminoglycoside Resistance": ["aminoglycoside", "aac", "ant", "aph", "tetracycline", "tet("],
     "Fluoroquinolone Resistance": ["fluoroquinolone", "qnr", "gyrase", "topoisomerase"],
-    "Tetracycline Resistance": ["tetracycline", "tet("],
     "Macrolide Resistance": ["macrolide", "erm", "mef"],
     "Glycopeptide Resistance": ["vancomycin", "glycopeptide", "van"],
     "Sulfonamide Resistance": ["sulfonamide", "sul1", "sul2"],
@@ -110,10 +109,9 @@ CATEGORY_DIFFICULTY: dict[str, str] = {
     "Beta-Lactam Resistance":       "Easy",    # mecA, blaZ — large, well conserved
     "Efflux Pump":                  "Easy",    # large multi-drug efflux operons
     "Macrolide Resistance":         "Medium",  # erm genes, moderate
-    "Tetracycline Resistance":      "Medium",  # tet genes, moderate
     "Glycopeptide Resistance":      "Medium",  # van cluster, moderate
     "Sulfonamide Resistance":       "Medium",  # sul genes, moderate
-    "Aminoglycoside Resistance":    "Hard",    # aac/aph — often single mutation
+    "Aminoglycoside Resistance":    "Hard",    # aac/aph + tet — single mutations / limited DB coverage
     "Fluoroquinolone Resistance":   "Hard",    # point mutations in gyrA/parC
 }
 

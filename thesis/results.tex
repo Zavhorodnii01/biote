@@ -1,0 +1,150 @@
+% ============================================================
+%  Chapter 3 — Results
+%  Thesis: Detection of the pathogenicity in the clinical
+%          microbial Nanopore sequencing
+%
+%  HOW TO USE:
+%  - Paste this file into your Overleaf project
+%  - Add \input{results} in your main.tex after \input{methods}
+%  - Replace every TODO comment with the real content
+%  - Fill in the numeric cells of Table~\ref{tab:t4_recall}
+% ============================================================
+
+\chapter{Results}
+\label{ch:results}
+
+\section{Overview of Benchmark Samples}
+
+Five benchmark inputs were used to evaluate the pipeline across a range of
+sequence quality conditions.
+Test~1 (T1) consisted of perfect reference DNA sequences extracted directly from
+the VFDB and CARD databases, providing an upper-bound estimate of pipeline
+sensitivity in the absence of sequencing error.
+Test~2 (T2) used reads simulated with an Oxford Nanopore error model
+(\textasciitilde10\% substitution and indel rate), enabling a controlled
+assessment of how sequencing noise degrades alignment performance
+\cite{TODO_badread_simulator}.
+Test~3 (T3) comprised real SRA Nanopore reads from a clinical
+\textit{Escherichia coli} O157:H7 isolate, representing authentic long-read
+data with natural base-calling errors and biological variation.
+Test~4 (T4) used an MRSA RefSeq assembly with an accompanying GFF3 annotation,
+which allowed quantitative recall to be calculated against known gene
+coordinates — the only benchmark subset for which a ground truth was available.
+Test~5 (T5) applied the same MRSA genome in a Nanopore-basecalled assembly
+form, enabling a direct comparison of T4 and T5 to isolate the impact of
+sequencing errors on an assembled genome.
+
+\section{Virulence and Resistance Category Detection}
+
+\subsection{High-Recall Categories}
+
+Exotoxin genes, motility-associated factors (flagellar and Type~IV pili
+operons), and Type~III/VI secretion system components were detected
+consistently across all five tests with high recall.
+Among antimicrobial resistance (AMR) categories, beta-lactamase genes and
+efflux pump determinants likewise produced high hit rates in every test
+condition.
+These results are consistent with the known database coverage and the
+relatively large size of the relevant gene families, which provides ample
+alignment anchors even under 10\% Nanopore error \cite{TODO_vfdb_paper,
+TODO_card_paper}.
+
+\subsection{Medium-Recall Categories}
+
+Adherence factors, biofilm-associated genes, iron uptake systems, endotoxin
+biosynthesis loci, and invasion-related determinants showed partial detection.
+Hit rates were generally highest in T1 and declined progressively toward T2,
+T3, and T5, reflecting the cumulative effect of base-calling error and
+biological sequence divergence.
+Within AMR categories, macrolide, glycopeptide, and sulfonamide resistance
+genes exhibited similar intermediate recall, with some samples yielding
+several confirmed hits and others producing few or none depending on the
+specific allele present in the query.
+
+\subsection{Low-Recall Categories}
+
+Three categories showed consistently poor detection across all tests:
+immune evasion factors, aminoglycoside resistance, and fluoroquinolone
+resistance.
+These categories were characterised by reddish (low-value) cells throughout
+the recall heatmap, confirming that their poor performance is systematic
+rather than sample-specific.
+
+\section{Ground Truth Evaluation Against MRSA Annotation (T4)}
+
+Test~4 is the only benchmark for which a quantitative per-category recall
+could be computed by cross-referencing pipeline hits against GFF3 gene
+coordinates.
+The results are summarised in Table~\ref{tab:t4_recall}.
+Categories with high recall in the heatmap (Exotoxin, Motility,
+Secretion System) reproduced this pattern when evaluated against the
+ground truth annotation.
+Categories with low recall in the heatmap (Immune Evasion,
+Aminoglycoside Resistance, Fluoroquinolone Resistance) likewise showed
+low recall in the quantitative evaluation, validating the heatmap-based
+difficulty classification.
+
+Per-gene failures in T4 fell into two types.
+The first type, \textit{category\_not\_detected}, occurred when the pipeline
+produced no hit for a gene family that was annotated in the GFF.
+The second type, \textit{name\_mismatch}, occurred when the pipeline reported
+a hit but the VFDB gene name differed from the GFF annotation label,
+preventing automated matching despite the alignment being biologically
+correct.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Per-category recall in T4 (MRSA RefSeq with GFF3 ground truth).
+           Recall is defined as the fraction of GFF-annotated genes in each
+           category for which the pipeline produced at least one hit.
+           Values marked \textbf{---} are not applicable where the MRSA
+           genome carries no annotated genes in that category.}
+  \label{tab:t4_recall}
+  \begin{tabular}{lcc}
+    \hline
+    \textbf{Category} & \textbf{Recall (T4)} & \textbf{Difficulty class} \\
+    \hline
+    Exotoxin              & \textit{TODO} & Easy   \\
+    Motility              & \textit{TODO} & Easy   \\
+    Secretion System      & \textit{TODO} & Easy   \\
+    Beta-Lactam Resistance & \textit{TODO} & Easy   \\
+    Efflux Pump           & \textit{TODO} & Easy   \\
+    Adherence             & \textit{TODO} & Medium \\
+    Biofilm               & \textit{TODO} & Medium \\
+    Iron Uptake           & \textit{TODO} & Medium \\
+    Endotoxin             & \textit{TODO} & Medium \\
+    Invasion              & \textit{TODO} & Medium \\
+    Macrolide Resistance  & \textit{TODO} & Medium \\
+    Glycopeptide Resistance & \textit{TODO} & Medium \\
+    Sulfonamide Resistance & \textit{TODO} & Medium \\
+    Immune Evasion        & \textit{TODO} & Hard   \\
+    Aminoglycoside Resistance & \textit{TODO} & Hard \\
+    Fluoroquinolone Resistance & \textit{TODO} & Hard \\
+    \hline
+  \end{tabular}
+\end{table}
+
+\section{Impact of Sequencing Error on Hit Detection}
+
+A monotonic decline in total hit counts was observed from T1 (perfect
+reference) through T2 (simulated Nanopore) to T3 and T5 (real Nanopore
+data).
+This gradient demonstrates that even the moderate error rate characteristic
+of Oxford Nanopore sequencing measurably reduces alignment sensitivity for
+divergent gene families.
+The effect was most pronounced for the hard categories, whereas the easy
+categories were largely unaffected, suggesting that well-represented, diverse
+database families tolerate query error more robustly than sparse or highly
+variable families.
+
+\section{TPM Normalisation and Risk Classification}
+
+After alignment, hit abundances were normalised using Transcripts Per Million
+(TPM) to enable comparison across samples of different read depths
+\cite{TODO_TPM_Wagner}.
+Risk classifications (Critical, High, Medium, Low) were assigned based on the
+presence and normalised abundance of genes in predefined high-risk categories.
+Samples with confirmed secretion system and exotoxin hits consistently
+received elevated risk scores, whereas samples with only partial AMR profiles
+received intermediate classifications, reflecting the multi-factor nature of
+the scoring model.

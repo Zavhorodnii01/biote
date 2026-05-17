@@ -1,0 +1,154 @@
+% ============================================================
+%  MAIN DOCUMENT — Diploma Thesis
+%  Title (EN): Detection of the pathogenicity in the clinical
+%              microbial Nanopore sequencing
+%  Title (PL): Wykrywanie patogenności w sekwencjonowaniu
+%              mikroorganizmów pochodzących z klinicznych
+%              próbek metodą Nanopore
+%
+%  Student:    Nazarii Zavhorodnii
+%  Programme:  Medical Informatics
+%  University: Politechnika
+%  Year:       2026
+%
+%  HOW TO USE:
+%  Upload all .tex files and references.bib to the same
+%  Overleaf project folder, then compile main.tex.
+% ============================================================
+
+\documentclass[12pt, a4paper]{report}
+
+% ── Encoding & fonts ──────────────────────────────────────
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+
+% ── Page layout ───────────────────────────────────────────
+\usepackage[
+    top=2.5cm,
+    bottom=2.5cm,
+    left=2.5cm,
+    right=2.5cm
+]{geometry}
+
+% ── Language ──────────────────────────────────────────────
+\usepackage[english]{babel}
+
+% ── Hyperlinks ────────────────────────────────────────────
+\usepackage[
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue,
+    pdftitle={Detection of the pathogenicity in the clinical microbial Nanopore sequencing},
+    pdfauthor={Nazarii Zavhorodnii}
+]{hyperref}
+
+% ── Tables ────────────────────────────────────────────────
+\usepackage{booktabs}
+
+% ── Graphics ──────────────────────────────────────────────
+\usepackage{graphicx}
+
+% ── Code listings ─────────────────────────────────────────
+\usepackage{xcolor}
+\usepackage{listings}
+
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codeblue}{rgb}{0.0,0.0,0.6}
+\definecolor{codegreen}{rgb}{0.0,0.5,0.0}
+\definecolor{codebg}{rgb}{0.97,0.97,0.97}
+
+\lstset{
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{codeblue}\bfseries,
+    commentstyle=\color{codegreen}\itshape,
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{orange},
+    breaklines=true,
+    captionpos=b,
+    frame=single,
+    numbers=left,
+    numbersep=8pt,
+    showstringspaces=false,
+    tabsize=4
+}
+
+% ── Line spacing ──────────────────────────────────────────
+\usepackage{setspace}
+\onehalfspacing
+
+% ─────────────────────────────────────────────────────────
+%  DOCUMENT
+% ─────────────────────────────────────────────────────────
+\begin{document}
+
+% ── Title page ────────────────────────────────────────────
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+
+    {\Large\bfseries Politechnika}\\[0.4cm]
+    {\large Faculty of Electronics, Telecommunications and Informatics}\\[0.2cm]
+    {\large Department of Biomedical Engineering}\\[3cm]
+
+    {\LARGE\bfseries Diploma Thesis}\\[1.5cm]
+
+    {\Large\bfseries
+        Detection of the pathogenicity in the clinical microbial\\
+        Nanopore sequencing
+    }\\[0.8cm]
+
+    {\large\itshape
+        Wykrywanie patogenno\'{s}ci w sekwencjonowaniu\\
+        mikroorganizm\'{o}w pochodz\k{a}cych z klinicznych\\
+        pr\'{o}bek metod\k{a} Nanopore
+    }\\[3cm]
+
+    \begin{tabular}{ll}
+        \textbf{Author:}     & Nazarii Zavhorodnii \\[0.3cm]
+        \textbf{Programme:}  & Medical Informatics \\[0.3cm]
+        \textbf{Supervisor:} & TODO: supervisor name \\[0.3cm]
+    \end{tabular}
+
+    \vfill
+    {\large Gdansk, 2026}
+\end{titlepage}
+
+% ── Abstract (optional placeholder) ──────────────────────
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+This thesis presents the design and implementation of an end-to-end bioinformatics
+pipeline for detecting pathogenicity in clinical microbial samples sequenced with
+Oxford Nanopore Technology (ONT). The pipeline accepts raw FASTA reads, performs
+dual-database alignment against the Virulence Factor Database (VFDB) and the
+Comprehensive Antibiotic Resistance Database (CARD), normalises gene abundances
+using TPM, assigns risk classifications, and produces interactive HTML reports.
+A six-condition benchmark demonstrates reliable detection of multi-gene virulence
+systems (toxins, secretion systems, iron acquisition) while identifying the
+structural limitations of homology-based approaches for point-mutation-encoded
+resistance mechanisms such as fluoroquinolone resistance. Future directions include
+SNP-aware resistance calling and the integration of protein language models for
+remote homolog detection.
+
+\vspace{1em}
+\noindent\textbf{Keywords:} Nanopore sequencing, pathogenicity detection,
+virulence factors, antibiotic resistance, VFDB, CARD, DIAMOND, BLAST, TPM
+normalisation, clinical bioinformatics.
+
+% ── Table of contents ─────────────────────────────────────
+\tableofcontents
+
+% ── Chapters ──────────────────────────────────────────────
+\input{introduction}
+\input{methods}
+\input{results}
+\input{discussion}
+\input{conclusion}
+
+% ── Bibliography ──────────────────────────────────────────
+\bibliographystyle{unsrt}
+\bibliography{references}
+
+\end{document}
