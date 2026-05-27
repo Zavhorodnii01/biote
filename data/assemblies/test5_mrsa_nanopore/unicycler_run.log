@@ -1,0 +1,39 @@
+tput: No value for $TERM and no -T specified
+tput: No value for $TERM and no -T specified
+tput: No value for $TERM and no -T specified
+
+Starting Unicycler (2026-05-26 03:02:41)
+    Welcome to Unicycler, an assembly pipeline for bacterial genomes. Since you
+provided only long reads, Unicycler will assemble the reads with miniasm and
+then run repeated polishing rounds using Racon.
+    For more information, please see https://github.com/rrwick/Unicycler
+
+Command: /opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/unicycler -l /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/mrsa_nanopore_sra.fasta -o /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test5_mrsa_nanopore -t 1 --mode normal
+
+Unicycler version: v0.5.1
+Using 1 thread
+
+The output directory already exists and files may be reused or overwritten:
+  /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test5_mrsa_nanopore
+
+Dependencies:
+  Program       Version   Status  
+  spades.py               not used
+  racon         1.5.0     good    
+  makeblastdb   2.16.0+   good    
+  tblastn       2.16.0+   good    
+
+
+Loading reads (2026-05-26 03:02:41)
+0 / 5,000 (0.0%)50 / 5,000 (1.0%) - 70,438 bp100 / 5,000 (2.0%) - 140,858 bp150 / 5,000 (3.0%) - 196,271 bp200 / 5,000 (4.0%) - 265,331 bp250 / 5,000 (5.0%) - 276,341 bp300 / 5,000 (6.0%) - 286,505 bp350 / 5,000 (7.0%) - 297,306 bp400 / 5,000 (8.0%) - 308,317 bp450 / 5,000 (9.0%) - 364,698 bp500 / 5,000 (10.0%) - 437,696 bp550 / 5,000 (11.0%) - 496,523 bp600 / 5,000 (12.0%) - 560,377 bp650 / 5,000 (13.0%) - 613,908 bp700 / 5,000 (14.0%) - 674,738 bp750 / 5,000 (15.0%) - 756,816 bp800 / 5,000 (16.0%) - 834,733 bp850 / 5,000 (17.0%) - 904,094 bp900 / 5,000 (18.0%) - 964,053 bp950 / 5,000 (19.0%) - 985,121 bp1,000 / 5,000 (20.0%) - 995,195 bp1,050 / 5,000 (21.0%) - 1,006,457 bp1,100 / 5,000 (22.0%) - 1,017,443 bp1,150 / 5,000 (23.0%) - 1,045,177 bp1,200 / 5,000 (24.0%) - 1,114,286 bp1,250 / 5,000 (25.0%) - 1,209,777 bp1,300 / 5,000 (26.0%) - 1,280,591 bp1,350 / 5,000 (27.0%) - 1,338,526 bp1,400 / 5,000 (28.0%) - 1,401,164 bp1,450 / 5,000 (29.0%) - 1,459,932 bp1,500 / 5,000 (30.0%) - 1,551,349 bp1,550 / 5,000 (31.0%) - 1,610,775 bp1,600 / 5,000 (32.0%) - 1,679,316 bp1,650 / 5,000 (33.0%) - 1,739,389 bp1,700 / 5,000 (34.0%) - 1,812,305 bp1,750 / 5,000 (35.0%) - 1,900,340 bp1,800 / 5,000 (36.0%) - 1,910,984 bp1,850 / 5,000 (37.0%) - 1,919,246 bp1,900 / 5,000 (38.0%) - 1,930,434 bp1,950 / 5,000 (39.0%) - 1,941,517 bp2,000 / 5,000 (40.0%) - 1,951,356 bp2,050 / 5,000 (41.0%) - 1,962,208 bp2,100 / 5,000 (42.0%) - 1,972,959 bp2,150 / 5,000 (43.0%) - 1,983,944 bp2,200 / 5,000 (44.0%) - 2,001,955 bp2,250 / 5,000 (45.0%) - 2,114,445 bp2,300 / 5,000 (46.0%) - 2,186,666 bp2,350 / 5,000 (47.0%) - 2,251,624 bp2,400 / 5,000 (48.0%) - 2,321,663 bp2,450 / 5,000 (49.0%) - 2,400,937 bp2,500 / 5,000 (50.0%) - 2,462,338 bp2,550 / 5,000 (51.0%) - 2,539,960 bp2,600 / 5,000 (52.0%) - 2,632,290 bp2,650 / 5,000 (53.0%) - 2,711,542 bp2,700 / 5,000 (54.0%) - 2,788,967 bp2,750 / 5,000 (55.0%) - 2,876,551 bp2,800 / 5,000 (56.0%) - 2,945,867 bp2,850 / 5,000 (57.0%) - 3,017,705 bp2,900 / 5,000 (58.0%) - 3,104,846 bp2,950 / 5,000 (59.0%) - 3,170,525 bp3,000 / 5,000 (60.0%) - 3,220,151 bp3,050 / 5,000 (61.0%) - 3,230,223 bp3,100 / 5,000 (62.0%) - 3,240,194 bp3,150 / 5,000 (63.0%) - 3,253,074 bp3,200 / 5,000 (64.0%) - 3,263,738 bp3,250 / 5,000 (65.0%) - 3,341,235 bp3,300 / 5,000 (66.0%) - 3,413,496 bp3,350 / 5,000 (67.0%) - 3,496,088 bp3,400 / 5,000 (68.0%) - 3,590,707 bp3,450 / 5,000 (69.0%) - 3,670,580 bp3,500 / 5,000 (70.0%) - 3,750,770 bp3,550 / 5,000 (71.0%) - 3,830,860 bp3,600 / 5,000 (72.0%) - 3,918,128 bp3,650 / 5,000 (73.0%) - 4,019,774 bp3,700 / 5,000 (74.0%) - 4,092,134 bp3,750 / 5,000 (75.0%) - 4,104,016 bp3,800 / 5,000 (76.0%) - 4,113,554 bp3,850 / 5,000 (77.0%) - 4,125,252 bp3,900 / 5,000 (78.0%) - 4,135,637 bp3,950 / 5,000 (79.0%) - 4,188,636 bp4,000 / 5,000 (80.0%) - 4,312,368 bp4,050 / 5,000 (81.0%) - 4,385,852 bp4,100 / 5,000 (82.0%) - 4,465,200 bp4,150 / 5,000 (83.0%) - 4,562,133 bp4,200 / 5,000 (84.0%) - 4,673,031 bp4,250 / 5,000 (85.0%) - 4,757,649 bp4,300 / 5,000 (86.0%) - 4,847,004 bp4,350 / 5,000 (87.0%) - 4,909,707 bp4,400 / 5,000 (88.0%) - 5,008,111 bp4,450 / 5,000 (89.0%) - 5,099,611 bp4,500 / 5,000 (90.0%) - 5,185,392 bp4,550 / 5,000 (91.0%) - 5,292,870 bp4,600 / 5,000 (92.0%) - 5,346,211 bp4,650 / 5,000 (93.0%) - 5,357,341 bp4,700 / 5,000 (94.0%) - 5,367,803 bp4,750 / 5,000 (95.0%) - 5,378,565 bp4,800 / 5,000 (96.0%) - 5,406,541 bp4,850 / 5,000 (97.0%) - 5,498,962 bp4,900 / 5,000 (98.0%) - 5,592,705 bp4,950 / 5,000 (99.0%) - 5,681,458 bp5,000 / 5,000 (100.0%) - 5,771,498 bp5,000 / 5,000 (100.0%) - 5,771,498 bp
+
+
+Assembling contigs and long reads with miniasm (2026-05-26 03:02:41)
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test5_mrsa_nanopore/miniasm_assembly/01_assembly_reads.fastq:
+  5,000 long reads
+
+Finding overlaps with minimap... success
+  10,632 overlaps
+
+Assembling reads with miniasm... empty result
+Error: miniasm assembly failed

@@ -115,6 +115,7 @@ class PipelineRunner:
                     mean_contig_length=unicycler_result.mean_contig_length,
                     assembly_dir=assembly_dir,
                     error_message=unicycler_result.error_message,
+                    contig_lengths=unicycler_result.contig_lengths,
                 )
                 assembly_status = "unicycler_success" if unicycler_result.success else "unicycler_failed"
             else:

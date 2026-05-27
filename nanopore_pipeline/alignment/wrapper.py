@@ -11,11 +11,24 @@ Alignment parameters are tuned for Nanopore error profiles (~10% error).
 from __future__ import annotations
 
 import csv
+import os
 import subprocess
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
+
+# Ensure conda bin directory is in PATH so blastn/makeblastdb are found
+# even when called from cron or subprocesses without a full shell environment.
+_CONDA_BINS = [
+    "/opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin",  # bioinfo env (Python 3.11 + unicycler)
+    "/opt/homebrew/Caskroom/miniconda/base/bin",
+    "/opt/miniconda3/bin",
+    "/usr/local/bin",
+]
+_extra = ":".join(p for p in _CONDA_BINS if os.path.isdir(p))
+if _extra:
+    os.environ["PATH"] = _extra + ":" + os.environ.get("PATH", "")
 
 from sqlalchemy.orm import Session
 

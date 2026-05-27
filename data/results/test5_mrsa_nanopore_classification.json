@@ -1,0 +1,149 @@
+{
+  "sample": "test5_mrsa_nanopore",
+  "categories": [
+    {
+      "category": "Immune Evasion",
+      "unique_genes": 9,
+      "hit_count": 96,
+      "mean_identity": 99.01,
+      "mean_coverage": 39.02,
+      "tpm": 1000000.0,
+      "risk_level": "Medium",
+      "gene_names": [
+        "cap8E",
+        "cap8D",
+        "capN",
+        "cap8P",
+        "cap8O",
+        "cap8L",
+        "cap8C",
+        "cap8B",
+        "scn"
+      ]
+    },
+    {
+      "category": "Adherence",
+      "unique_genes": 10,
+      "hit_count": 102,
+      "mean_identity": 87.26,
+      "mean_coverage": 46.8,
+      "tpm": 1000000.0,
+      "risk_level": "High",
+      "gene_names": [
+        "sdrC",
+        "sdrE",
+        "fnbB",
+        "ebp",
+        "harA",
+        "spa",
+        "clpC",
+        "clfB",
+        "vWbp",
+        "tufA"
+      ]
+    },
+    {
+      "category": "Other",
+      "unique_genes": 10,
+      "hit_count": 132,
+      "mean_identity": 95.61,
+      "mean_coverage": 56.63,
+      "tpm": 1000000.0,
+      "risk_level": "Medium",
+      "gene_names": [
+        "sspA",
+        "aur",
+        "adsA",
+        "coa",
+        "sspC",
+        "sak",
+        "hysA",
+        "srtB",
+        "clpP",
+        "lip"
+      ]
+    },
+    {
+      "category": "Exotoxin",
+      "unique_genes": 14,
+      "hit_count": 96,
+      "mean_identity": 92.29,
+      "mean_coverage": 45.08,
+      "tpm": 1000000.0,
+      "risk_level": "Critical",
+      "gene_names": [
+        "hlb",
+        "hlgA",
+        "lukF-PV",
+        "selq",
+        "lukS-PV",
+        "set18",
+        "set23",
+        "hlgB",
+        "selk",
+        "hld",
+        "set22",
+        "esaD",
+        "set24",
+        "set26"
+      ]
+    },
+    {
+      "category": "Iron Uptake",
+      "unique_genes": 3,
+      "hit_count": 30,
+      "mean_identity": 99.82,
+      "mean_coverage": 72.26,
+      "tpm": 1000000.0,
+      "risk_level": "High",
+      "gene_names": [
+        "isdD",
+        "isdA",
+        "isdB"
+      ]
+    },
+    {
+      "category": "Secretion System",
+      "unique_genes": 6,
+      "hit_count": 90,
+      "mean_identity": 94.26,
+      "mean_coverage": 66.31,
+      "tpm": 1000000.0,
+      "risk_level": "Critical",
+      "gene_names": [
+        "esaA",
+        "esxC",
+        "essC",
+        "esxA",
+        "esaG",
+        "esaB"
+      ]
+    },
+    {
+      "category": "Aminoglycoside Resistance",
+      "unique_genes": 15,
+      "hit_count": 192,
+      "mean_identity": 95.26,
+      "mean_coverage": 53.2,
+      "tpm": 1000000.0,
+      "risk_level": "High",
+      "gene_names": [
+        "gb|AB566411.1|+|0-1545|ARO:3003046|qacA",
+        "gb|CP023390.1|-|1461588-1462248|ARO:3000838|arlR",
+        "gb|KC243783.1|+|0-2007|ARO:3000617|mecA",
+        "gb|AY825285.1|+|0-1353|ARO:3000565|tet(38)",
+        "gb|BA000017.4|+|379931-380351|ARO:3000746|mepR",
+        "gb|AE015929.1|-|1128933-1129419|ARO:3002865|dfrC",
+        "gb|GU565967.1|-|24979-26419|ARO:3002597|AAC6_Ie_APH2_Ia",
+        "gb|AY661734.1|+|839-2195|ARO:3000026|mepA",
+        "gb|X52085.1|+|342-1809|ARO:3000251|msrA",
+        "gb|CP000253.1|-|1360280-1361636|ARO:3000839|arlS",
+        "gb|AB013298.1|+|2295-3195|ARO:3000319|mphC",
+        "gb|NC_016941.1|-|2187139-2187613|ARO:3007012|sepA",
+        "gb|CP005288.1|+|116946-118335|ARO:3007010|norC",
+        "gb|CP000046.1|-|2235374-2236817|ARO:3004572|Saur_LmrS",
+        "gb|D90119.1|+|477-1644|ARO:3004667|Saur_norA"
+      ]
+    }
+  ]
+}

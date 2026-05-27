@@ -1,0 +1,17 @@
+{
+  "sample": "test6_metagenomic",
+  "categories": [
+    {
+      "category": "Other",
+      "unique_genes": 1,
+      "hit_count": 6,
+      "mean_identity": 74.45,
+      "mean_coverage": 2.15,
+      "tpm": 1000000.0,
+      "risk_level": "Low",
+      "gene_names": [
+        "gb|CP014358.1|-|2161325-2162750|ARO:3001327|MdtK"
+      ]
+    }
+  ]
+}

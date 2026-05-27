@@ -1,0 +1,294 @@
+
+Starting Unicycler (2026-05-19 13:07:38)
+----------------------------------------
+    Welcome to Unicycler, an assembly pipeline for bacterial genomes. Since you provided only long reads, Unicycler will assemble the reads with miniasm and then run repeated polishing rounds using Racon.
+    For more information, please see https://github.com/rrwick/Unicycler
+
+Command: /opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/unicycler -l /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/mrsa_nanopore_sra.fasta -o /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test5_mrsa_nanopore -t 1 --mode normal
+
+Unicycler version: v0.5.1
+Using 1 thread
+
+The output directory already exists and files may be reused or overwritten:
+  /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test5_mrsa_nanopore
+
+Dependencies:
+  Program       Version   Status  
+  spades.py               not used
+  racon         1.5.0     good    
+  makeblastdb   2.16.0+   good    
+  tblastn       2.16.0+   good    
+
+
+Loading reads (2026-05-19 13:07:38)
+-----------------------------------
+5,000 / 5,000 (100.0%) - 5,771,498 bp
+
+
+Assembling contigs and long reads with miniasm (2026-05-19 13:07:38)
+--------------------------------------------------------------------
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test5_mrsa_nanopore/miniasm_assembly/01_assembly_reads.fastq:
+  5,000 long reads
+
+Finding overlaps with minimap... 
+success
+  10,632 overlaps
+
+Assembling reads with miniasm... 
+empty result
+Error: miniasm assembly failed
+
+
+
+
+
+
+
+
+
+
+
+
+
+Starting Unicycler (2026-05-21 11:09:31)
+----------------------------------------
+    Welcome to Unicycler, an assembly pipeline for bacterial genomes. Since you provided only long reads, Unicycler will assemble the reads with miniasm and then run repeated polishing rounds using Racon.
+    For more information, please see https://github.com/rrwick/Unicycler
+
+Command: /opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/unicycler -l /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/mrsa_nanopore_sra.fasta -o /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test5_mrsa_nanopore -t 1 --mode normal
+
+Unicycler version: v0.5.1
+Using 1 thread
+
+The output directory already exists and files may be reused or overwritten:
+  /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test5_mrsa_nanopore
+
+Dependencies:
+  Program       Version   Status  
+  spades.py               not used
+  racon         1.5.0     good    
+  makeblastdb   2.16.0+   good    
+  tblastn       2.16.0+   good    
+
+
+Loading reads (2026-05-21 11:09:31)
+-----------------------------------
+5,000 / 5,000 (100.0%) - 5,771,498 bp
+
+
+Assembling contigs and long reads with miniasm (2026-05-21 11:09:31)
+--------------------------------------------------------------------
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test5_mrsa_nanopore/miniasm_assembly/01_assembly_reads.fastq:
+  5,000 long reads
+
+Finding overlaps with minimap... 
+success
+  10,632 overlaps
+
+Assembling reads with miniasm... 
+empty result
+Error: miniasm assembly failed
+
+
+
+
+
+
+
+
+
+
+
+
+
+Starting Unicycler (2026-05-22 03:16:46)
+----------------------------------------
+    Welcome to Unicycler, an assembly pipeline for bacterial genomes. Since you provided only long reads, Unicycler will assemble the reads with miniasm and then run repeated polishing rounds using Racon.
+    For more information, please see https://github.com/rrwick/Unicycler
+
+Command: /opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/unicycler -l /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/mrsa_nanopore_sra.fasta -o /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test5_mrsa_nanopore -t 1 --mode normal
+
+Unicycler version: v0.5.1
+Using 1 thread
+
+The output directory already exists and files may be reused or overwritten:
+  /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test5_mrsa_nanopore
+
+Dependencies:
+  Program       Version   Status  
+  spades.py               not used
+  racon         1.5.0     good    
+  makeblastdb   2.16.0+   good    
+  tblastn       2.16.0+   good    
+
+
+Loading reads (2026-05-22 03:16:46)
+-----------------------------------
+5,000 / 5,000 (100.0%) - 5,771,498 bp
+
+
+Assembling contigs and long reads with miniasm (2026-05-22 03:16:46)
+--------------------------------------------------------------------
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test5_mrsa_nanopore/miniasm_assembly/01_assembly_reads.fastq:
+  5,000 long reads
+
+Finding overlaps with minimap... 
+success
+  10,632 overlaps
+
+Assembling reads with miniasm... 
+empty result
+Error: miniasm assembly failed
+
+
+
+
+
+
+
+
+
+
+
+
+
+Starting Unicycler (2026-05-24 11:04:44)
+----------------------------------------
+    Welcome to Unicycler, an assembly pipeline for bacterial genomes. Since you provided only long reads, Unicycler will assemble the reads with miniasm and then run repeated polishing rounds using Racon.
+    For more information, please see https://github.com/rrwick/Unicycler
+
+Command: /opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/unicycler -l /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/mrsa_nanopore_sra.fasta -o /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test5_mrsa_nanopore -t 1 --mode normal
+
+Unicycler version: v0.5.1
+Using 1 thread
+
+The output directory already exists and files may be reused or overwritten:
+  /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test5_mrsa_nanopore
+
+Dependencies:
+  Program       Version   Status  
+  spades.py               not used
+  racon         1.5.0     good    
+  makeblastdb   2.16.0+   good    
+  tblastn       2.16.0+   good    
+
+
+Loading reads (2026-05-24 11:04:44)
+-----------------------------------
+5,000 / 5,000 (100.0%) - 5,771,498 bp
+
+
+Assembling contigs and long reads with miniasm (2026-05-24 11:04:44)
+--------------------------------------------------------------------
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test5_mrsa_nanopore/miniasm_assembly/01_assembly_reads.fastq:
+  5,000 long reads
+
+Finding overlaps with minimap... 
+success
+  10,632 overlaps
+
+Assembling reads with miniasm... 
+empty result
+Error: miniasm assembly failed
+
+
+
+
+
+
+
+
+
+
+
+
+
+Starting Unicycler (2026-05-25 05:00:33)
+----------------------------------------
+    Welcome to Unicycler, an assembly pipeline for bacterial genomes. Since you provided only long reads, Unicycler will assemble the reads with miniasm and then run repeated polishing rounds using Racon.
+    For more information, please see https://github.com/rrwick/Unicycler
+
+Command: /opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/unicycler -l /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/mrsa_nanopore_sra.fasta -o /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test5_mrsa_nanopore -t 1 --mode normal
+
+Unicycler version: v0.5.1
+Using 1 thread
+
+The output directory already exists and files may be reused or overwritten:
+  /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test5_mrsa_nanopore
+
+Dependencies:
+  Program       Version   Status  
+  spades.py               not used
+  racon         1.5.0     good    
+  makeblastdb   2.16.0+   good    
+  tblastn       2.16.0+   good    
+
+
+Loading reads (2026-05-25 05:00:33)
+-----------------------------------
+5,000 / 5,000 (100.0%) - 5,771,498 bp
+
+
+Assembling contigs and long reads with miniasm (2026-05-25 05:00:33)
+--------------------------------------------------------------------
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test5_mrsa_nanopore/miniasm_assembly/01_assembly_reads.fastq:
+  5,000 long reads
+
+Finding overlaps with minimap... 
+success
+  10,632 overlaps
+
+Assembling reads with miniasm... 
+empty result
+Error: miniasm assembly failed
+
+
+
+
+
+
+
+
+
+
+
+
+
+Starting Unicycler (2026-05-26 03:02:41)
+----------------------------------------
+    Welcome to Unicycler, an assembly pipeline for bacterial genomes. Since you provided only long reads, Unicycler will assemble the reads with miniasm and then run repeated polishing rounds using Racon.
+    For more information, please see https://github.com/rrwick/Unicycler
+
+Command: /opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/unicycler -l /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/mrsa_nanopore_sra.fasta -o /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test5_mrsa_nanopore -t 1 --mode normal
+
+Unicycler version: v0.5.1
+Using 1 thread
+
+The output directory already exists and files may be reused or overwritten:
+  /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test5_mrsa_nanopore
+
+Dependencies:
+  Program       Version   Status  
+  spades.py               not used
+  racon         1.5.0     good    
+  makeblastdb   2.16.0+   good    
+  tblastn       2.16.0+   good    
+
+
+Loading reads (2026-05-26 03:02:41)
+-----------------------------------
+5,000 / 5,000 (100.0%) - 5,771,498 bp
+
+
+Assembling contigs and long reads with miniasm (2026-05-26 03:02:41)
+--------------------------------------------------------------------
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test5_mrsa_nanopore/miniasm_assembly/01_assembly_reads.fastq:
+  5,000 long reads
+
+Finding overlaps with minimap... 
+success
+  10,632 overlaps
+
+Assembling reads with miniasm... 
+empty result
+Error: miniasm assembly failed

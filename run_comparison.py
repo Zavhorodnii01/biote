@@ -36,6 +36,7 @@ from nanopore_pipeline.pipeline_runner import PipelineRunner, PipelineResult
 from nanopore_pipeline.utils.gff_parser import GFFGroundTruth
 from nanopore_pipeline.classifier.ground_truth_evaluator import GroundTruthEvaluator
 from nanopore_pipeline.reporter.visualisation import PathogenicityReporter
+from nanopore_pipeline.assembly.unicycler_wrapper import UnicyclerAssembler
 
 # ── Test definitions ──────────────────────────────────────────────────────────
 TESTS = [
@@ -44,11 +45,12 @@ TESTS = [
         "label":        "T1 Perfect Ref",
         "description":  "Test 1 — Perfect Reference (E. coli O157:H7, RefSeq NC_002655)",
         "fasta":        settings.SAMPLES_DIR / "ecoli_O157H7_reference.fasta",
-        "word_size":    11,    # standard BLAST — perfect DNA, no Nanopore errors
+        "word_size":    11,
         "gff":          None,
         "ground_truth": False,
-        "in_benchmark":   True,  # known organism — presence/absence meaningful
+        "in_benchmark":   True,
         "assembly_mode":  "pre-assembled ref",
+        "source_tag":     "RefSeq · NC_002655 · NCBI",
     },
     {
         "name":         "test2_simulated_nanopore",
@@ -60,6 +62,7 @@ TESTS = [
         "ground_truth": False,
         "in_benchmark":   True,
         "assembly_mode":  "raw reads (simulated)",
+        "source_tag":     "Derived from T1 · Nanopore simulator",
     },
     {
         "name":         "test3_real_sra",
@@ -71,17 +74,19 @@ TESTS = [
         "ground_truth": False,
         "in_benchmark":   True,
         "assembly_mode":  "raw reads (SRA)",
+        "source_tag":     "SRA · DRR198813 · DDBJ",
     },
     {
         "name":         "test4_mrsa_reference",
         "label":        "T4 MRSA RefSeq",
         "description":  "Test 4 — MRSA RefSeq genome (S. aureus MRSA252, NC_002952) with GFF ground truth",
         "fasta":        settings.SAMPLES_DIR / "mrsa_reference.fasta",
-        "word_size":    11,    # already assembled reference — no Nanopore errors
+        "word_size":    11,
         "gff":          settings.SAMPLES_DIR / "mrsa_reference.gff",
-        "ground_truth":   True,  # GFF annotation provides exact recall measurement
+        "ground_truth":   True,
         "in_benchmark":   True,
         "assembly_mode":  "pre-assembled ref",
+        "source_tag":     "RefSeq · NC_002952 · NCBI",
     },
     {
         "name":         "test5_mrsa_nanopore",
@@ -93,6 +98,7 @@ TESTS = [
         "ground_truth": False,
         "in_benchmark":   True,
         "assembly_mode":  "raw reads (SRA)",
+        "source_tag":     "SRA · MRSA · single isolate",
     },
     {
         "name":         "test6_metagenomic",
@@ -102,8 +108,9 @@ TESTS = [
         "word_size":    7,
         "gff":          None,
         "ground_truth": False,
-        "in_benchmark":   False,  # excluded: unknown species composition, detection % is meaningless
+        "in_benchmark":   False,
         "assembly_mode":  "raw reads (metagenomic)",
+        "source_tag":     "SRA · Hospital metagenome · multi-species",
     },
 ]
 
@@ -308,6 +315,11 @@ def main():
             print(f"[SKIP] {test['label']} — file not found: {fasta.name}")
             continue
 
+        is_raw_reads = test.get("assembly_mode", "") != "pre-assembled ref"
+        do_assembly  = is_raw_reads and UnicyclerAssembler.is_available()
+        if do_assembly:
+            print(f"  [Assembly] Unicycler available — will assemble before alignment")
+
         print(f"[Running] {test['description']}")
         result = runner.run(
             sample_name=test["name"],
@@ -317,6 +329,8 @@ def main():
             card_blast_db=card_blast,
             alignment_tool="blastn",
             word_size=test["word_size"],
+            perform_assembly=do_assembly,
+            assembler="unicycler",
         )
         print(f"  VF hits: {result.vf_hits}  AMR hits: {result.amr_hits}")
 
@@ -332,11 +346,23 @@ def main():
     print_comparison(results, TESTS)
     generate_heatmap(results, TESTS)
 
+    # Generate the 5-section comparison report from real data
+    run_tests  = [t for t in TESTS if t["fasta"].exists()]
+    run_results = [r for _, r, _ in results]
+    reporter = PathogenicityReporter()
+    report_path = reporter.generate_comparison_report(
+        tests=run_tests,
+        results=run_results,
+        output_name="comparison_report",
+    )
+    print(f"\nComparison report saved -> {report_path}")
+
     print("\nReports saved to data/results/:")
     for label, r, _ in results:
         if r.report_path:
             print(f"  [{label}] {r.sample_name}_risk_dashboard.html")
     print("  benchmark_heatmap.html")
+    print("  comparison_report.html")
 
 
 if __name__ == "__main__":

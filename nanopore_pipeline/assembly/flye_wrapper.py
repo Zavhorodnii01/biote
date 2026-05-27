@@ -34,6 +34,11 @@ class AssemblyResult:
     assembly_dir: Optional[Path] = None
     error_message: str = ""
     flye_log: Optional[Path] = None
+    contig_lengths: list = None
+
+    def __post_init__(self):
+        if self.contig_lengths is None:
+            self.contig_lengths = []
 
 
 class FlyeAssembler:

@@ -1,0 +1,83 @@
+tput: No value for $TERM and no -T specified
+tput: No value for $TERM and no -T specified
+tput: No value for $TERM and no -T specified
+
+Starting Unicycler (2026-05-26 04:41:07)
+    Welcome to Unicycler, an assembly pipeline for bacterial genomes. Since you
+provided only long reads, Unicycler will assemble the reads with miniasm and
+then run repeated polishing rounds using Racon.
+    For more information, please see https://github.com/rrwick/Unicycler
+
+Command: /opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/unicycler -l /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/metagenomic_nanopore_sra.fasta -o /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic -t 1 --mode normal
+
+Unicycler version: v0.5.1
+Using 1 thread
+
+The output directory already exists and files may be reused or overwritten:
+  /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic
+
+Dependencies:
+  Program       Version   Status  
+  spades.py               not used
+  racon         1.5.0     good    
+  makeblastdb   2.16.0+   good    
+  tblastn       2.16.0+   good    
+
+
+Loading reads (2026-05-26 04:41:08)
+0 / 5,000 (0.0%)50 / 5,000 (1.0%) - 191,908 bp100 / 5,000 (2.0%) - 514,177 bp150 / 5,000 (3.0%) - 712,407 bp200 / 5,000 (4.0%) - 1,035,705 bp250 / 5,000 (5.0%) - 1,282,489 bp300 / 5,000 (6.0%) - 1,585,517 bp350 / 5,000 (7.0%) - 1,807,880 bp400 / 5,000 (8.0%) - 2,210,106 bp450 / 5,000 (9.0%) - 2,394,156 bp500 / 5,000 (10.0%) - 2,659,621 bp550 / 5,000 (11.0%) - 2,936,406 bp600 / 5,000 (12.0%) - 3,244,087 bp650 / 5,000 (13.0%) - 3,409,973 bp700 / 5,000 (14.0%) - 3,645,936 bp750 / 5,000 (15.0%) - 3,907,213 bp800 / 5,000 (16.0%) - 4,270,002 bp850 / 5,000 (17.0%) - 4,527,445 bp900 / 5,000 (18.0%) - 4,727,043 bp950 / 5,000 (19.0%) - 5,088,692 bp1,000 / 5,000 (20.0%) - 5,364,377 bp1,050 / 5,000 (21.0%) - 5,628,307 bp1,100 / 5,000 (22.0%) - 5,831,716 bp1,150 / 5,000 (23.0%) - 6,083,606 bp1,200 / 5,000 (24.0%) - 6,379,157 bp1,250 / 5,000 (25.0%) - 6,697,331 bp1,300 / 5,000 (26.0%) - 6,986,477 bp1,350 / 5,000 (27.0%) - 7,331,255 bp1,400 / 5,000 (28.0%) - 7,540,327 bp1,450 / 5,000 (29.0%) - 7,756,602 bp1,500 / 5,000 (30.0%) - 8,102,659 bp1,550 / 5,000 (31.0%) - 8,305,699 bp1,600 / 5,000 (32.0%) - 8,477,663 bp1,650 / 5,000 (33.0%) - 8,785,124 bp1,700 / 5,000 (34.0%) - 8,940,910 bp1,750 / 5,000 (35.0%) - 9,248,184 bp1,800 / 5,000 (36.0%) - 9,553,627 bp1,850 / 5,000 (37.0%) - 9,867,971 bp1,900 / 5,000 (38.0%) - 10,089,431 bp1,950 / 5,000 (39.0%) - 10,390,470 bp2,000 / 5,000 (40.0%) - 10,644,572 bp2,050 / 5,000 (41.0%) - 10,871,370 bp2,100 / 5,000 (42.0%) - 11,017,996 bp2,150 / 5,000 (43.0%) - 11,305,530 bp2,200 / 5,000 (44.0%) - 11,503,580 bp2,250 / 5,000 (45.0%) - 11,754,955 bp2,300 / 5,000 (46.0%) - 12,128,836 bp2,350 / 5,000 (47.0%) - 12,477,263 bp2,400 / 5,000 (48.0%) - 12,633,275 bp2,450 / 5,000 (49.0%) - 12,808,728 bp2,500 / 5,000 (50.0%) - 13,017,771 bp2,550 / 5,000 (51.0%) - 13,262,667 bp2,600 / 5,000 (52.0%) - 13,578,740 bp2,650 / 5,000 (53.0%) - 13,883,156 bp2,700 / 5,000 (54.0%) - 14,144,149 bp2,750 / 5,000 (55.0%) - 14,351,866 bp2,800 / 5,000 (56.0%) - 14,657,883 bp2,850 / 5,000 (57.0%) - 14,969,000 bp2,900 / 5,000 (58.0%) - 15,277,275 bp2,950 / 5,000 (59.0%) - 15,667,020 bp3,000 / 5,000 (60.0%) - 15,964,864 bp3,050 / 5,000 (61.0%) - 16,224,366 bp3,100 / 5,000 (62.0%) - 16,398,043 bp3,150 / 5,000 (63.0%) - 16,742,818 bp3,200 / 5,000 (64.0%) - 17,069,808 bp3,250 / 5,000 (65.0%) - 17,396,749 bp3,300 / 5,000 (66.0%) - 17,646,010 bp3,350 / 5,000 (67.0%) - 17,881,794 bp3,400 / 5,000 (68.0%) - 18,083,632 bp3,450 / 5,000 (69.0%) - 18,343,549 bp3,500 / 5,000 (70.0%) - 18,492,871 bp3,550 / 5,000 (71.0%) - 18,788,038 bp3,600 / 5,000 (72.0%) - 19,026,955 bp3,650 / 5,000 (73.0%) - 19,263,826 bp3,700 / 5,000 (74.0%) - 19,478,499 bp3,750 / 5,000 (75.0%) - 19,786,248 bp3,800 / 5,000 (76.0%) - 20,037,363 bp3,850 / 5,000 (77.0%) - 20,229,512 bp3,900 / 5,000 (78.0%) - 20,567,012 bp3,950 / 5,000 (79.0%) - 20,787,797 bp4,000 / 5,000 (80.0%) - 20,952,800 bp4,050 / 5,000 (81.0%) - 21,481,139 bp4,100 / 5,000 (82.0%) - 21,827,535 bp4,150 / 5,000 (83.0%) - 22,127,322 bp4,200 / 5,000 (84.0%) - 22,468,034 bp4,250 / 5,000 (85.0%) - 22,631,731 bp4,300 / 5,000 (86.0%) - 22,838,709 bp4,350 / 5,000 (87.0%) - 23,128,307 bp4,400 / 5,000 (88.0%) - 23,299,972 bp4,450 / 5,000 (89.0%) - 23,599,240 bp4,500 / 5,000 (90.0%) - 23,774,985 bp4,550 / 5,000 (91.0%) - 23,993,912 bp4,600 / 5,000 (92.0%) - 24,181,985 bp4,650 / 5,000 (93.0%) - 24,438,897 bp4,700 / 5,000 (94.0%) - 24,656,212 bp4,750 / 5,000 (95.0%) - 24,904,971 bp4,800 / 5,000 (96.0%) - 25,043,651 bp4,850 / 5,000 (97.0%) - 25,231,049 bp4,900 / 5,000 (98.0%) - 25,592,575 bp4,950 / 5,000 (99.0%) - 25,766,904 bp5,000 / 5,000 (100.0%) - 26,031,145 bp5,000 / 5,000 (100.0%) - 26,031,145 bp
+
+
+Assembling contigs and long reads with miniasm (2026-05-26 04:41:08)
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/01_assembly_reads.fastq:
+  5,000 long reads
+
+Finding overlaps with minimap... success
+  17,806 overlaps
+
+Assembling reads with miniasm... success
+  29 segments, 26 links
+
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/11_branching_paths_removed.gfa
+Merging segments into unitigs:
+  1 circular unitig
+  3 linear unitigs
+  total size = 112,471 bp
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/12_unitig_graph.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/002_unitig_graph.gfa
+
+
+Polishing miniasm assembly with Racon (2026-05-26 04:41:16)
+    Unicycler now uses Racon to polish the miniasm assembly. It does multiple
+rounds of polishing to get the best consensus. Circular unitigs are rotated
+between rounds such that all parts (including the ends) are polished well.
+
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/racon_polish/polishing_reads.fastq:
+  5,000 long reads
+
+Polish       Assembly          Mapping
+round            size          quality
+begin         112,471           125.20
+1             114,010           199.53
+2             114,404           197.68
+3             114,037           196.13
+
+Best polish: /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/racon_polish/006_rotated.fasta
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/13_racon_polished.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/003_racon_polished.gfa
+
+
+Rotating completed replicons (2026-05-26 04:41:44)
+    Any completed circular contigs (i.e. single contigs which have one link
+connecting end to start) can have their start position changed without altering
+the sequence. For consistency, Unicycler now searches for a starting gene (dnaA
+or repA) in each such contig, and if one is found, the contig is rotated to
+start with that gene on the forward strand.
+
+Segment   Length   Depth   Starting gene   Position   Strand   Identity   Coverage
+      4    3,301   1.26x   none found                                             
+
+
+Assembly complete (2026-05-26 04:41:51)
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/assembly.gfa
+

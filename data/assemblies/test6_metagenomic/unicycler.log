@@ -1,0 +1,540 @@
+
+Starting Unicycler (2026-05-19 15:41:16)
+----------------------------------------
+    Welcome to Unicycler, an assembly pipeline for bacterial genomes. Since you provided only long reads, Unicycler will assemble the reads with miniasm and then run repeated polishing rounds using Racon.
+    For more information, please see https://github.com/rrwick/Unicycler
+
+Command: /opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/unicycler -l /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/metagenomic_nanopore_sra.fasta -o /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic -t 1 --mode normal
+
+Unicycler version: v0.5.1
+Using 1 thread
+
+The output directory already exists and files may be reused or overwritten:
+  /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic
+
+Dependencies:
+  Program       Version   Status  
+  spades.py               not used
+  racon         1.5.0     good    
+  makeblastdb   2.16.0+   good    
+  tblastn       2.16.0+   good    
+
+
+Loading reads (2026-05-19 15:41:16)
+-----------------------------------
+5,000 / 5,000 (100.0%) - 26,031,145 bp
+
+
+Assembling contigs and long reads with miniasm (2026-05-19 15:41:16)
+--------------------------------------------------------------------
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/01_assembly_reads.fastq:
+  5,000 long reads
+
+Finding overlaps with minimap... 
+success
+  17,806 overlaps
+
+Assembling reads with miniasm... 
+success
+  29 segments, 26 links
+
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/11_branching_paths_removed.gfa
+Merging segments into unitigs:
+  1 circular unitig
+  3 linear unitigs
+  total size = 112,471 bp
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/12_unitig_graph.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/002_unitig_graph.gfa
+
+
+Polishing miniasm assembly with Racon (2026-05-19 15:41:19)
+-----------------------------------------------------------
+    Unicycler now uses Racon to polish the miniasm assembly. It does multiple rounds of polishing to get the best consensus. Circular unitigs are rotated between rounds such that all parts (including the ends) are polished well.
+
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/racon_polish/polishing_reads.fastq:
+  5,000 long reads
+
+Polish       Assembly          Mapping
+round            size          quality
+begin         112,471           125.20
+1             114,010           199.53
+2             114,404           197.68
+3             114,037           196.13
+
+Best polish: /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/racon_polish/006_rotated.fasta
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/13_racon_polished.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/003_racon_polished.gfa
+
+
+Rotating completed replicons (2026-05-19 15:41:38)
+--------------------------------------------------
+    Any completed circular contigs (i.e. single contigs which have one link connecting end to start) can have their start position changed without altering the sequence. For consistency, Unicycler now searches for a starting gene (dnaA or repA) in each such contig, and if one is found, the contig is rotated to start with that gene on the forward strand.
+
+Segment   Length   Depth   Starting gene   Position   Strand   Identity   Coverage
+      4    3,301   1.26x   none found                                             
+
+
+Assembly complete (2026-05-19 15:41:40)
+---------------------------------------
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/assembly.gfa
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Starting Unicycler (2026-05-21 13:06:05)
+----------------------------------------
+    Welcome to Unicycler, an assembly pipeline for bacterial genomes. Since you provided only long reads, Unicycler will assemble the reads with miniasm and then run repeated polishing rounds using Racon.
+    For more information, please see https://github.com/rrwick/Unicycler
+
+Command: /opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/unicycler -l /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/metagenomic_nanopore_sra.fasta -o /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic -t 1 --mode normal
+
+Unicycler version: v0.5.1
+Using 1 thread
+
+The output directory already exists and files may be reused or overwritten:
+  /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic
+
+Dependencies:
+  Program       Version   Status  
+  spades.py               not used
+  racon         1.5.0     good    
+  makeblastdb   2.16.0+   good    
+  tblastn       2.16.0+   good    
+
+
+Loading reads (2026-05-21 13:06:05)
+-----------------------------------
+5,000 / 5,000 (100.0%) - 26,031,145 bp
+
+
+Assembling contigs and long reads with miniasm (2026-05-21 13:06:05)
+--------------------------------------------------------------------
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/01_assembly_reads.fastq:
+  5,000 long reads
+
+Finding overlaps with minimap... 
+success
+  17,806 overlaps
+
+Assembling reads with miniasm... 
+success
+  29 segments, 26 links
+
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/11_branching_paths_removed.gfa
+Merging segments into unitigs:
+  1 circular unitig
+  3 linear unitigs
+  total size = 112,471 bp
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/12_unitig_graph.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/002_unitig_graph.gfa
+
+
+Polishing miniasm assembly with Racon (2026-05-21 13:06:13)
+-----------------------------------------------------------
+    Unicycler now uses Racon to polish the miniasm assembly. It does multiple rounds of polishing to get the best consensus. Circular unitigs are rotated between rounds such that all parts (including the ends) are polished well.
+
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/racon_polish/polishing_reads.fastq:
+  5,000 long reads
+
+Polish       Assembly          Mapping
+round            size          quality
+begin         112,471           125.20
+1             114,010           199.53
+2             114,404           197.68
+3             114,037           196.13
+
+Best polish: /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/racon_polish/006_rotated.fasta
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/13_racon_polished.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/003_racon_polished.gfa
+
+
+Rotating completed replicons (2026-05-21 13:06:40)
+--------------------------------------------------
+    Any completed circular contigs (i.e. single contigs which have one link connecting end to start) can have their start position changed without altering the sequence. For consistency, Unicycler now searches for a starting gene (dnaA or repA) in each such contig, and if one is found, the contig is rotated to start with that gene on the forward strand.
+
+Segment   Length   Depth   Starting gene   Position   Strand   Identity   Coverage
+      4    3,301   1.26x   none found                                             
+
+
+Assembly complete (2026-05-21 13:06:46)
+---------------------------------------
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/assembly.gfa
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Starting Unicycler (2026-05-22 04:53:03)
+----------------------------------------
+    Welcome to Unicycler, an assembly pipeline for bacterial genomes. Since you provided only long reads, Unicycler will assemble the reads with miniasm and then run repeated polishing rounds using Racon.
+    For more information, please see https://github.com/rrwick/Unicycler
+
+Command: /opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/unicycler -l /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/metagenomic_nanopore_sra.fasta -o /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic -t 1 --mode normal
+
+Unicycler version: v0.5.1
+Using 1 thread
+
+The output directory already exists and files may be reused or overwritten:
+  /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic
+
+Dependencies:
+  Program       Version   Status  
+  spades.py               not used
+  racon         1.5.0     good    
+  makeblastdb   2.16.0+   good    
+  tblastn       2.16.0+   good    
+
+
+Loading reads (2026-05-22 04:53:03)
+-----------------------------------
+5,000 / 5,000 (100.0%) - 26,031,145 bp
+
+
+Assembling contigs and long reads with miniasm (2026-05-22 04:53:03)
+--------------------------------------------------------------------
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/01_assembly_reads.fastq:
+  5,000 long reads
+
+Finding overlaps with minimap... 
+success
+  17,806 overlaps
+
+Assembling reads with miniasm... 
+success
+  29 segments, 26 links
+
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/11_branching_paths_removed.gfa
+Merging segments into unitigs:
+  1 circular unitig
+  3 linear unitigs
+  total size = 112,471 bp
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/12_unitig_graph.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/002_unitig_graph.gfa
+
+
+Polishing miniasm assembly with Racon (2026-05-22 04:53:10)
+-----------------------------------------------------------
+    Unicycler now uses Racon to polish the miniasm assembly. It does multiple rounds of polishing to get the best consensus. Circular unitigs are rotated between rounds such that all parts (including the ends) are polished well.
+
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/racon_polish/polishing_reads.fastq:
+  5,000 long reads
+
+Polish       Assembly          Mapping
+round            size          quality
+begin         112,471           125.20
+1             114,010           199.53
+2             114,404           197.68
+3             114,037           196.13
+
+Best polish: /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/racon_polish/006_rotated.fasta
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/13_racon_polished.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/003_racon_polished.gfa
+
+
+Rotating completed replicons (2026-05-22 04:53:37)
+--------------------------------------------------
+    Any completed circular contigs (i.e. single contigs which have one link connecting end to start) can have their start position changed without altering the sequence. For consistency, Unicycler now searches for a starting gene (dnaA or repA) in each such contig, and if one is found, the contig is rotated to start with that gene on the forward strand.
+
+Segment   Length   Depth   Starting gene   Position   Strand   Identity   Coverage
+      4    3,301   1.26x   none found                                             
+
+
+Assembly complete (2026-05-22 04:53:43)
+---------------------------------------
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/assembly.gfa
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Starting Unicycler (2026-05-24 12:27:51)
+----------------------------------------
+    Welcome to Unicycler, an assembly pipeline for bacterial genomes. Since you provided only long reads, Unicycler will assemble the reads with miniasm and then run repeated polishing rounds using Racon.
+    For more information, please see https://github.com/rrwick/Unicycler
+
+Command: /opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/unicycler -l /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/metagenomic_nanopore_sra.fasta -o /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic -t 1 --mode normal
+
+Unicycler version: v0.5.1
+Using 1 thread
+
+The output directory already exists and files may be reused or overwritten:
+  /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic
+
+Dependencies:
+  Program       Version   Status  
+  spades.py               not used
+  racon         1.5.0     good    
+  makeblastdb   2.16.0+   good    
+  tblastn       2.16.0+   good    
+
+
+Loading reads (2026-05-24 12:27:52)
+-----------------------------------
+5,000 / 5,000 (100.0%) - 26,031,145 bp
+
+
+Assembling contigs and long reads with miniasm (2026-05-24 12:27:52)
+--------------------------------------------------------------------
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/01_assembly_reads.fastq:
+  5,000 long reads
+
+Finding overlaps with minimap... 
+success
+  17,806 overlaps
+
+Assembling reads with miniasm... 
+success
+  29 segments, 26 links
+
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/11_branching_paths_removed.gfa
+Merging segments into unitigs:
+  1 circular unitig
+  3 linear unitigs
+  total size = 112,471 bp
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/12_unitig_graph.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/002_unitig_graph.gfa
+
+
+Polishing miniasm assembly with Racon (2026-05-24 12:27:59)
+-----------------------------------------------------------
+    Unicycler now uses Racon to polish the miniasm assembly. It does multiple rounds of polishing to get the best consensus. Circular unitigs are rotated between rounds such that all parts (including the ends) are polished well.
+
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/racon_polish/polishing_reads.fastq:
+  5,000 long reads
+
+Polish       Assembly          Mapping
+round            size          quality
+begin         112,471           125.20
+1             114,010           199.53
+2             114,404           197.68
+3             114,037           196.13
+
+Best polish: /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/racon_polish/006_rotated.fasta
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/13_racon_polished.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/003_racon_polished.gfa
+
+
+Rotating completed replicons (2026-05-24 12:28:26)
+--------------------------------------------------
+    Any completed circular contigs (i.e. single contigs which have one link connecting end to start) can have their start position changed without altering the sequence. For consistency, Unicycler now searches for a starting gene (dnaA or repA) in each such contig, and if one is found, the contig is rotated to start with that gene on the forward strand.
+
+Segment   Length   Depth   Starting gene   Position   Strand   Identity   Coverage
+      4    3,301   1.26x   none found                                             
+
+
+Assembly complete (2026-05-24 12:28:33)
+---------------------------------------
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/assembly.gfa
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Starting Unicycler (2026-05-25 06:32:25)
+----------------------------------------
+    Welcome to Unicycler, an assembly pipeline for bacterial genomes. Since you provided only long reads, Unicycler will assemble the reads with miniasm and then run repeated polishing rounds using Racon.
+    For more information, please see https://github.com/rrwick/Unicycler
+
+Command: /opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/unicycler -l /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/metagenomic_nanopore_sra.fasta -o /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic -t 1 --mode normal
+
+Unicycler version: v0.5.1
+Using 1 thread
+
+The output directory already exists and files may be reused or overwritten:
+  /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic
+
+Dependencies:
+  Program       Version   Status  
+  spades.py               not used
+  racon         1.5.0     good    
+  makeblastdb   2.16.0+   good    
+  tblastn       2.16.0+   good    
+
+
+Loading reads (2026-05-25 06:32:25)
+-----------------------------------
+5,000 / 5,000 (100.0%) - 26,031,145 bp
+
+
+Assembling contigs and long reads with miniasm (2026-05-25 06:32:25)
+--------------------------------------------------------------------
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/01_assembly_reads.fastq:
+  5,000 long reads
+
+Finding overlaps with minimap... 
+success
+  17,806 overlaps
+
+Assembling reads with miniasm... 
+success
+  29 segments, 26 links
+
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/11_branching_paths_removed.gfa
+Merging segments into unitigs:
+  1 circular unitig
+  3 linear unitigs
+  total size = 112,471 bp
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/12_unitig_graph.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/002_unitig_graph.gfa
+
+
+Polishing miniasm assembly with Racon (2026-05-25 06:32:32)
+-----------------------------------------------------------
+    Unicycler now uses Racon to polish the miniasm assembly. It does multiple rounds of polishing to get the best consensus. Circular unitigs are rotated between rounds such that all parts (including the ends) are polished well.
+
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/racon_polish/polishing_reads.fastq:
+  5,000 long reads
+
+Polish       Assembly          Mapping
+round            size          quality
+begin         112,471           125.20
+1             114,010           199.53
+2             114,404           197.68
+3             114,037           196.13
+
+Best polish: /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/racon_polish/006_rotated.fasta
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/13_racon_polished.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/003_racon_polished.gfa
+
+
+Rotating completed replicons (2026-05-25 06:33:00)
+--------------------------------------------------
+    Any completed circular contigs (i.e. single contigs which have one link connecting end to start) can have their start position changed without altering the sequence. For consistency, Unicycler now searches for a starting gene (dnaA or repA) in each such contig, and if one is found, the contig is rotated to start with that gene on the forward strand.
+
+Segment   Length   Depth   Starting gene   Position   Strand   Identity   Coverage
+      4    3,301   1.26x   none found                                             
+
+
+Assembly complete (2026-05-25 06:33:06)
+---------------------------------------
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/assembly.gfa
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Starting Unicycler (2026-05-26 04:41:07)
+----------------------------------------
+    Welcome to Unicycler, an assembly pipeline for bacterial genomes. Since you provided only long reads, Unicycler will assemble the reads with miniasm and then run repeated polishing rounds using Racon.
+    For more information, please see https://github.com/rrwick/Unicycler
+
+Command: /opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/unicycler -l /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/metagenomic_nanopore_sra.fasta -o /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic -t 1 --mode normal
+
+Unicycler version: v0.5.1
+Using 1 thread
+
+The output directory already exists and files may be reused or overwritten:
+  /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic
+
+Dependencies:
+  Program       Version   Status  
+  spades.py               not used
+  racon         1.5.0     good    
+  makeblastdb   2.16.0+   good    
+  tblastn       2.16.0+   good    
+
+
+Loading reads (2026-05-26 04:41:08)
+-----------------------------------
+5,000 / 5,000 (100.0%) - 26,031,145 bp
+
+
+Assembling contigs and long reads with miniasm (2026-05-26 04:41:08)
+--------------------------------------------------------------------
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/01_assembly_reads.fastq:
+  5,000 long reads
+
+Finding overlaps with minimap... 
+success
+  17,806 overlaps
+
+Assembling reads with miniasm... 
+success
+  29 segments, 26 links
+
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/11_branching_paths_removed.gfa
+Merging segments into unitigs:
+  1 circular unitig
+  3 linear unitigs
+  total size = 112,471 bp
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/12_unitig_graph.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/002_unitig_graph.gfa
+
+
+Polishing miniasm assembly with Racon (2026-05-26 04:41:16)
+-----------------------------------------------------------
+    Unicycler now uses Racon to polish the miniasm assembly. It does multiple rounds of polishing to get the best consensus. Circular unitigs are rotated between rounds such that all parts (including the ends) are polished well.
+
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/racon_polish/polishing_reads.fastq:
+  5,000 long reads
+
+Polish       Assembly          Mapping
+round            size          quality
+begin         112,471           125.20
+1             114,010           199.53
+2             114,404           197.68
+3             114,037           196.13
+
+Best polish: /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/racon_polish/006_rotated.fasta
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/miniasm_assembly/13_racon_polished.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/003_racon_polished.gfa
+
+
+Rotating completed replicons (2026-05-26 04:41:44)
+--------------------------------------------------
+    Any completed circular contigs (i.e. single contigs which have one link connecting end to start) can have their start position changed without altering the sequence. For consistency, Unicycler now searches for a starting gene (dnaA or repA) in each such contig, and if one is found, the contig is rotated to start with that gene on the forward strand.
+
+Segment   Length   Depth   Starting gene   Position   Strand   Identity   Coverage
+      4    3,301   1.26x   none found                                             
+
+
+Assembly complete (2026-05-26 04:41:51)
+---------------------------------------
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test6_metagenomic/assembly.gfa
+

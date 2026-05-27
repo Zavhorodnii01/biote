@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Nanopore Pathogenicity Pipeline — Comparison Report</title>
+  <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f4f6f9; color: #2c3e50; }
+    .header { background: linear-gradient(135deg, #1a237e, #283593); color: white; padding: 32px 40px; }
+    .header h1 { font-size: 1.8em; font-weight: 600; }
+    .header p  { margin-top: 6px; opacity: 0.8; font-size: 0.95em; }
+    .container { max-width: 1300px; margin: 0 auto; padding: 30px 20px; }
+    .section-title {
+      font-size: 1.1em; font-weight: 600; color: #1a237e;
+      margin: 36px 0 14px; padding-bottom: 6px;
+      border-bottom: 2px solid #c5cae9;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .section-num {
+      background: #1a237e; color: white;
+      width: 26px; height: 26px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.85em; font-weight: 700; flex-shrink: 0;
+    }
+    .stats-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin-bottom: 16px; }
+    .stat-card { background: white; border-radius: 10px; padding: 20px 24px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    .stat-card h3 { font-size: .85em; text-transform: uppercase; letter-spacing: .5px; color: #78909c; margin-bottom: 12px; }
+    .stat-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: .9em; border-bottom: 1px solid #f0f0f0; }
+    .stat-row:last-child { border: none; }
+    .stat-label { color: #546e7a; }
+    .stat-val { font-weight: 600; color: #1a237e; }
+    .source-tag { display: inline-block; margin-top: 10px; padding: 4px 10px; background: #e8eaf6; color: #283593; border-radius: 6px; font-size: .78em; font-weight: 600; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+    .assembly-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin-bottom: 16px; }
+    .assembly-card { background: white; border-radius: 10px; padding: 20px 24px; box-shadow: 0 1px 4px rgba(0,0,0,.08); border-left: 4px solid #607d8b; }
+    .assembly-card.skipped { border-left-color: #bdbdbd; background: #fafafa; }
+    .assembly-card.done { border-left-color: #00897b; }
+    .assembly-card h3 { font-size: .85em; text-transform: uppercase; letter-spacing: .5px; color: #78909c; margin-bottom: 12px; }
+    .annot-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+    .annot-card { background: white; border-radius: 10px; padding: 20px 24px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    .annot-card h3 { font-size: .82em; text-transform: uppercase; letter-spacing: .5px; color: #78909c; margin-bottom: 14px; }
+    .annot-row { display: flex; justify-content: space-between; padding: 5px 0; font-size: .88em; border-bottom: 1px solid #f0f0f0; }
+    .annot-row:last-child { border: none; }
+    .table-controls { display: flex; gap: 12px; margin-bottom: 12px; align-items: center; flex-wrap: wrap; }
+    .table-controls label { font-size: .85em; color: #546e7a; margin-right: 4px; }
+    .table-controls select { padding: 5px 10px; border: 1px solid #c5cae9; border-radius: 6px; font-size: .85em; background: white; color: #283593; cursor: pointer; }
+    .sort-hint { font-size: .8em; color: #90a4ae; margin-left: auto; }
+    table { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    th { background: #283593; color: white; padding: 11px 14px; font-size: .82em; text-align: left; font-weight: 500; cursor: pointer; user-select: none; white-space: nowrap; }
+    th:hover { background: #3949ab; }
+    td { padding: 10px 14px; font-size: .86em; border-bottom: 1px solid #f0f0f0; }
+    tr:last-child td { border: none; }
+    tr:hover td { background: #f8f9ff; }
+    .cat-vf  { border-left: 4px solid #3f51b5; }
+    .cat-amr { border-left: 4px solid #ff5722; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: .78em; font-weight: 600; }
+    .badge.Critical { background: #f3e5f5; color: #6a1b9a; }
+    .badge.High     { background: #e0f2f1; color: #00695c; }
+    .badge.Medium   { background: #e3f2fd; color: #1565c0; }
+    .badge.Low      { background: #fafafa; color: #757575; border: 1px solid #e0e0e0; }
+    .diff-badge { display: inline-block; padding: 2px 8px; border-radius: 8px; font-size: .76em; font-weight: 700; }
+    .diff-badge.Easy   { background: #e0f2f1; color: #00695c; }
+    .diff-badge.Medium { background: #fff8e1; color: #f57f17; }
+    .diff-badge.Hard   { background: #ffebee; color: #c62828; }
+    .delta-pos { color: #c62828; font-weight: 600; }
+    .delta-med { color: #e65100; font-weight: 600; }
+    .delta-low { color: #1565c0; font-weight: 600; }
+    .section-note { background: #e8eaf6; border-left: 3px solid #3f51b5; padding: 10px 16px; border-radius: 0 6px 6px 0; font-size: .84em; color: #37474f; margin-bottom: 16px; }
+    .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .chart-box { background: white; border-radius: 10px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    .chart-box.full { grid-column: 1 / -1; }
+    .chart-title { font-size: .9em; font-weight: 600; color: #37474f; margin-bottom: 4px; }
+    .chart-sub { font-size: .8em; color: #90a4ae; margin-bottom: 12px; }
+    .footer { text-align: center; padding: 24px; font-size: .8em; color: #90a4ae; margin-top: 20px; }
+  </style>
+</head>
+<body>
+<div class="header">
+  <h1>Nanopore Pathogenicity Pipeline — Performance Report</h1>
+  <p>6-Way Comparison</p>
+</div>
+<div class="container">
+
+  <div class="section-title"><span class="section-num">1</span> Input Data Description</div>
+  <div class="stats-grid">
+            <div class="stat-card" style="border-top:4px solid #3f51b5">
+              <h3>T1 Perfect Ref</h3>
+              <div class="stat-row"><span class="stat-label">Sequences</span><span class="stat-val">3 (whole genome)</span></div><div class="stat-row"><span class="stat-label">Total bases</span><span class="stat-val">5,594,605 bp</span></div><div class="stat-row"><span class="stat-label">GC content</span><span class="stat-val">47.2%</span></div><div class="stat-row"><span class="stat-label">Error rate</span><span class="stat-val">0% (reference)</span></div>
+              <span class="source-tag">RefSeq · NC_002655 · NCBI</span>
+            </div>
+            <div class="stat-card" style="border-top:4px solid #e65100">
+              <h3>T2 Sim Nanopore</h3>
+              <div class="stat-row"><span class="stat-label">Reads</span><span class="stat-val">269</span></div><div class="stat-row"><span class="stat-label">Total bases</span><span class="stat-val">129,770,347 bp</span></div><div class="stat-row"><span class="stat-label">Mean read length</span><span class="stat-val">482,418 bp</span></div><div class="stat-row"><span class="stat-label">GC content</span><span class="stat-val">30.4%</span></div><div class="stat-row"><span class="stat-label">Error rate</span><span class="stat-val">~10% (Nanopore)</span></div>
+              <span class="source-tag">Derived from T1 · Nanopore simulator</span>
+            </div>
+            <div class="stat-card" style="border-top:4px solid #2e7d32">
+              <h3>T3 Real SRA</h3>
+              <div class="stat-row"><span class="stat-label">Reads</span><span class="stat-val">550</span></div><div class="stat-row"><span class="stat-label">Total bases</span><span class="stat-val">331,445,126 bp</span></div><div class="stat-row"><span class="stat-label">Mean read length</span><span class="stat-val">602,628 bp</span></div><div class="stat-row"><span class="stat-label">GC content</span><span class="stat-val">30.7%</span></div><div class="stat-row"><span class="stat-label">Error rate</span><span class="stat-val">~10% (Nanopore)</span></div>
+              <span class="source-tag">SRA · DRR198813 · DDBJ</span>
+            </div>
+            <div class="stat-card" style="border-top:4px solid #7b1fa2">
+              <h3>T4 MRSA RefSeq</h3>
+              <div class="stat-row"><span class="stat-label">Sequences</span><span class="stat-val">1 (whole genome)</span></div><div class="stat-row"><span class="stat-label">Total bases</span><span class="stat-val">2,902,619 bp</span></div><div class="stat-row"><span class="stat-label">GC content</span><span class="stat-val">32.8%</span></div><div class="stat-row"><span class="stat-label">Error rate</span><span class="stat-val">0% (reference)</span></div>
+              <span class="source-tag">RefSeq · NC_002952 · NCBI</span>
+            </div>
+            <div class="stat-card" style="border-top:4px solid #00838f">
+              <h3>T5 MRSA Nanopore</h3>
+              <div class="stat-row"><span class="stat-label">Reads</span><span class="stat-val">5,000</span></div><div class="stat-row"><span class="stat-label">Total bases</span><span class="stat-val">5,771,498 bp</span></div><div class="stat-row"><span class="stat-label">Mean read length</span><span class="stat-val">1,154 bp</span></div><div class="stat-row"><span class="stat-label">GC content</span><span class="stat-val">33.9%</span></div><div class="stat-row"><span class="stat-label">Error rate</span><span class="stat-val">~10% (Nanopore)</span></div>
+              <span class="source-tag">SRA · MRSA · single isolate</span>
+            </div>
+            <div class="stat-card" style="border-top:4px solid #f57f17">
+              <h3>T6 Metagenomic</h3>
+              <div class="stat-row"><span class="stat-label">Reads</span><span class="stat-val">5,000</span></div><div class="stat-row"><span class="stat-label">Total bases</span><span class="stat-val">26,031,145 bp</span></div><div class="stat-row"><span class="stat-label">Mean read length</span><span class="stat-val">5,206 bp</span></div><div class="stat-row"><span class="stat-label">GC content</span><span class="stat-val">42.0%</span></div><div class="stat-row"><span class="stat-label">Error rate</span><span class="stat-val">~10% (Nanopore)</span></div>
+              <span class="source-tag">SRA · Hospital metagenome · multi-species</span>
+            </div></div>
+
+  <div class="two-col">
+    <div class="chart-box">
+      <div class="chart-title">Read Length Distributions</div>
+      <div class="chart-sub">Length histogram for each test (Nanopore reads before assembly)</div>
+      <div id="hist-reads"></div>
+    </div>
+    <div class="chart-box">
+      <div class="chart-title">Note on Test 1</div>
+      <div class="chart-sub" style="margin-top:40px;font-size:.9em;">
+        Test 1 is a pre-assembled reference genome from NCBI (3 complete sequences).
+        No read length distribution applies — the sequences are complete chromosomes, not raw reads.
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title"><span class="section-num">2</span> Genome Assembly</div>
+  <div class="section-note">
+    Assembly reduces thousands of short overlapping reads into a smaller number of longer contiguous sequences (contigs).
+    Reference genomes (Test 1) are already fully assembled and skip this step.
+  </div>
+  <div class="assembly-grid">
+                <div class="assembly-card skipped">
+                  <h3>T1 Perfect Ref</h3>
+                  <div class="stat-row"><span class="stat-label">Assembly</span>
+                    <span class="stat-val" style="color:#9e9e9e;">Skipped</span></div>
+                  <div class="stat-row"><span class="stat-label">Reason</span>
+                    <span class="stat-val" style="color:#9e9e9e;font-size:.85em;">Pre-assembled reference genome</span></div>
+                </div>
+                <div class="assembly-card done" style="border-left-color:#e65100">
+                  <h3>T2 Sim Nanopore</h3><div class="stat-row"><span class="stat-label">Tool</span><span class="stat-val" style="color:#00695c;">Unicycler (normal)</span></div><div class="stat-row"><span class="stat-label">Input reads → contigs</span><span class="stat-val" style="color:#00695c;">269 → 55</span></div><div class="stat-row"><span class="stat-label">Assembly N50</span><span class="stat-val" style="color:#00695c;">109,789 bp</span></div><div class="stat-row"><span class="stat-label">Total assembled</span><span class="stat-val" style="color:#00695c;">4,958,653 bp</span></div>
+                </div>
+                <div class="assembly-card done" style="border-left-color:#2e7d32">
+                  <h3>T3 Real SRA</h3><div class="stat-row"><span class="stat-label">Tool</span><span class="stat-val" style="color:#00695c;">Unicycler (normal)</span></div><div class="stat-row"><span class="stat-label">Input reads → contigs</span><span class="stat-val" style="color:#00695c;">550 → 5</span></div><div class="stat-row"><span class="stat-label">Assembly N50</span><span class="stat-val" style="color:#00695c;">3,266,526 bp</span></div><div class="stat-row"><span class="stat-label">Total assembled</span><span class="stat-val" style="color:#00695c;">5,635,036 bp</span></div>
+                </div>
+                <div class="assembly-card skipped">
+                  <h3>T4 MRSA RefSeq</h3>
+                  <div class="stat-row"><span class="stat-label">Assembly</span>
+                    <span class="stat-val" style="color:#9e9e9e;">Skipped</span></div>
+                  <div class="stat-row"><span class="stat-label">Reason</span>
+                    <span class="stat-val" style="color:#9e9e9e;font-size:.85em;">Pre-assembled reference genome</span></div>
+                </div>
+                <div class="assembly-card skipped">
+                  <h3>T5 MRSA Nanopore</h3>
+                  <div class="stat-row"><span class="stat-label">Assembly</span>
+                    <span class="stat-val" style="color:#9e9e9e;">Skipped</span></div>
+                  <div class="stat-row"><span class="stat-label">Reason</span>
+                    <span class="stat-val" style="color:#9e9e9e;font-size:.85em;">Unicycler exited with code 1. Check log: /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test5_mrsa_nanopore/unicycler_run.log</span></div>
+                </div>
+                <div class="assembly-card done" style="border-left-color:#f57f17">
+                  <h3>T6 Metagenomic</h3><div class="stat-row"><span class="stat-label">Tool</span><span class="stat-val" style="color:#00695c;">Unicycler (normal)</span></div><div class="stat-row"><span class="stat-label">Input reads → contigs</span><span class="stat-val" style="color:#00695c;">5,000 → 4</span></div><div class="stat-row"><span class="stat-label">Assembly N50</span><span class="stat-val" style="color:#00695c;">65,970 bp</span></div><div class="stat-row"><span class="stat-label">Total assembled</span><span class="stat-val" style="color:#00695c;">114,010 bp</span></div>
+                </div></div>
+
+  <div class="two-col" id="contig-hists-wrapper"></div>
+
+  <div class="section-title"><span class="section-num">3</span> Annotation Results</div>
+  <div class="section-note">
+    Annotation = aligning assembled sequences against VFDB (virulence factors) and CARD (resistance genes) using BLAST.
+  </div>
+  <div class="annot-grid">
+            <div class="annot-card" style="border-top:4px solid #3f51b5">
+              <h3>T1 Perfect Ref</h3>
+              <div class="annot-row"><span>Input to BLAST</span>
+                <span style="font-weight:600;color:#3f51b5;">3 sequences</span></div>
+              <div class="annot-row"><span>Sequences with gene hits</span>
+                <span style="font-weight:600;color:#3f51b5;">2 / 3 (67%)</span></div>
+              <div class="annot-row"><span>Total unique genes</span>
+                <span style="font-weight:600;">3</span></div>
+              <div class="annot-row"><span>VF categories detected</span>
+                <span style="font-weight:600;">2 / 10</span></div>
+              <div class="annot-row"><span>AMR categories detected</span>
+                <span style="font-weight:600;">0 / 7</span></div>
+            </div>
+            <div class="annot-card" style="border-top:4px solid #e65100">
+              <h3>T2 Sim Nanopore</h3>
+              <div class="annot-row"><span>Input to BLAST</span>
+                <span style="font-weight:600;color:#e65100;">55 contigs</span></div>
+              <div class="annot-row"><span>Contigs with gene hits</span>
+                <span style="font-weight:600;color:#e65100;">41 / 55 (75%)</span></div>
+              <div class="annot-row"><span>Total unique genes</span>
+                <span style="font-weight:600;">57</span></div>
+              <div class="annot-row"><span>VF categories detected</span>
+                <span style="font-weight:600;">7 / 10</span></div>
+              <div class="annot-row"><span>AMR categories detected</span>
+                <span style="font-weight:600;">0 / 7</span></div>
+            </div>
+            <div class="annot-card" style="border-top:4px solid #2e7d32">
+              <h3>T3 Real SRA</h3>
+              <div class="annot-row"><span>Input to BLAST</span>
+                <span style="font-weight:600;color:#2e7d32;">5 contigs</span></div>
+              <div class="annot-row"><span>Contigs with gene hits</span>
+                <span style="font-weight:600;color:#2e7d32;">5 / 5 (100%)</span></div>
+              <div class="annot-row"><span>Total unique genes</span>
+                <span style="font-weight:600;">8</span></div>
+              <div class="annot-row"><span>VF categories detected</span>
+                <span style="font-weight:600;">3 / 10</span></div>
+              <div class="annot-row"><span>AMR categories detected</span>
+                <span style="font-weight:600;">0 / 7</span></div>
+            </div>
+            <div class="annot-card" style="border-top:4px solid #7b1fa2">
+              <h3>T4 MRSA RefSeq</h3>
+              <div class="annot-row"><span>Input to BLAST</span>
+                <span style="font-weight:600;color:#7b1fa2;">1 sequences</span></div>
+              <div class="annot-row"><span>Sequences with gene hits</span>
+                <span style="font-weight:600;color:#7b1fa2;">1 / 1 (100%)</span></div>
+              <div class="annot-row"><span>Total unique genes</span>
+                <span style="font-weight:600;">2</span></div>
+              <div class="annot-row"><span>VF categories detected</span>
+                <span style="font-weight:600;">1 / 10</span></div>
+              <div class="annot-row"><span>AMR categories detected</span>
+                <span style="font-weight:600;">1 / 7</span></div>
+            </div>
+            <div class="annot-card" style="border-top:4px solid #00838f">
+              <h3>T5 MRSA Nanopore</h3>
+              <div class="annot-row"><span>Input to BLAST</span>
+                <span style="font-weight:600;color:#00838f;">5,000 sequences</span></div>
+              <div class="annot-row"><span>Sequences with gene hits</span>
+                <span style="font-weight:600;color:#00838f;">123 / 5,000 (2%)</span></div>
+              <div class="annot-row"><span>Total unique genes</span>
+                <span style="font-weight:600;">67</span></div>
+              <div class="annot-row"><span>VF categories detected</span>
+                <span style="font-weight:600;">5 / 10</span></div>
+              <div class="annot-row"><span>AMR categories detected</span>
+                <span style="font-weight:600;">1 / 7</span></div>
+            </div>
+            <div class="annot-card" style="border-top:4px solid #f57f17">
+              <h3>T6 Metagenomic</h3>
+              <div class="annot-row"><span>Input to BLAST</span>
+                <span style="font-weight:600;color:#f57f17;">4 contigs</span></div>
+              <div class="annot-row"><span>Contigs with gene hits</span>
+                <span style="font-weight:600;color:#f57f17;">1 / 4 (25%)</span></div>
+              <div class="annot-row"><span>Total unique genes</span>
+                <span style="font-weight:600;">1</span></div>
+              <div class="annot-row"><span>VF categories detected</span>
+                <span style="font-weight:600;">0 / 10</span></div>
+              <div class="annot-row"><span>AMR categories detected</span>
+                <span style="font-weight:600;">0 / 7</span></div>
+            </div></div>
+
+  <div class="section-title"><span class="section-num">4</span> Pathogenicity Classification</div>
+  <div class="section-note">
+    <strong>Detectability</strong> = how reliably BLAST detects this gene category given Nanopore error rate.
+    <strong>Risk</strong> = biological danger level (independent from detectability).
+    <strong>Drop T1→Tn</strong> = % reduction in hits from perfect reference to last test.
+    Click column headers to sort. Use filters to narrow results.
+  </div>
+  <div class="table-controls">
+    <div><label for="filter-type">Type:</label>
+      <select id="filter-type" onchange="applyFilters()">
+        <option value="all">All</option><option value="VF">VF only</option><option value="AMR">AMR only</option>
+      </select></div>
+    <div><label for="filter-diff">Detectability:</label>
+      <select id="filter-diff" onchange="applyFilters()">
+        <option value="all">All</option><option value="Hard">Hard</option>
+        <option value="Medium">Medium</option><option value="Easy">Easy</option>
+      </select></div>
+    <span class="sort-hint">↑↓ Click column headers to sort</span>
+  </div>
+  <table id="classTable">
+    <thead><tr><th onclick="sortTable(0)">Category ↕</th><th onclick="sortTable(1)">Type ↕</th><th onclick="sortTable(2)">Detectability ↕</th><th onclick="sortTable(3)">T1 Hits ↕</th><th>T1 Risk</th><th onclick="sortTable(5)">T2 Hits ↕</th><th>T2 Risk</th><th onclick="sortTable(7)">T3 Hits ↕</th><th>T3 Risk</th><th onclick="sortTable(9)">T4 Hits ↕</th><th>T4 Risk</th><th onclick="sortTable(11)">T5 Hits ↕</th><th>T5 Risk</th><th onclick="sortTable(13)">T6 Hits ↕</th><th>T6 Risk</th><th onclick="sortTable(15)">Drop T1→Tn ↕</th></tr></thead>
+    <tbody id="classTableBody"><tr data-type="AMR" data-diff="Hard"><td class="cat-amr"><strong>Aminoglycoside Resistance</strong></td><td>AMR</td><td><span class="diff-badge Hard">Hard</span></td><td>0</td><td><span class="badge Low">—</span></td><td>0</td><td><span class="badge Low">—</span></td><td>0</td><td><span class="badge Low">—</span></td><td>6</td><td><span class="badge Medium">Medium</span></td><td>192</td><td><span class="badge High">High</span></td><td>0</td><td><span class="badge Low">—</span></td><td class="delta-low" data-val="0">−0%</td></tr>
+<tr data-type="VF" data-diff="Hard"><td class="cat-vf"><strong>Immune Evasion</strong></td><td>VF</td><td><span class="diff-badge Hard">Hard</span></td><td>0</td><td><span class="badge Low">—</span></td><td>6</td><td><span class="badge Low">Low</span></td><td>0</td><td><span class="badge Low">—</span></td><td>0</td><td><span class="badge Low">—</span></td><td>96</td><td><span class="badge Medium">Medium</span></td><td>0</td><td><span class="badge Low">—</span></td><td class="delta-low" data-val="0">−0%</td></tr>
+<tr data-type="VF" data-diff="Hard"><td class="cat-vf"><strong>Regulation</strong></td><td>VF</td><td><span class="diff-badge Hard">Hard</span></td><td>0</td><td><span class="badge Low">—</span></td><td>6</td><td><span class="badge Low">Low</span></td><td>0</td><td><span class="badge Low">—</span></td><td>0</td><td><span class="badge Low">—</span></td><td>0</td><td><span class="badge Low">—</span></td><td>0</td><td><span class="badge Low">—</span></td><td class="delta-low" data-val="0">−0%</td></tr>
+<tr data-type="VF" data-diff="Medium"><td class="cat-vf"><strong>Adherence</strong></td><td>VF</td><td><span class="diff-badge Medium">Medium</span></td><td>6</td><td><span class="badge High">High</span></td><td>36</td><td><span class="badge High">High</span></td><td>6</td><td><span class="badge High">High</span></td><td>6</td><td><span class="badge Medium">Medium</span></td><td>102</td><td><span class="badge High">High</span></td><td>0</td><td><span class="badge Low">—</span></td><td class="delta-pos" data-val="100">−100%</td></tr>
+<tr data-type="VF" data-diff="Medium"><td class="cat-vf"><strong>Invasion</strong></td><td>VF</td><td><span class="diff-badge Medium">Medium</span></td><td>0</td><td><span class="badge Low">—</span></td><td>12</td><td><span class="badge High">High</span></td><td>0</td><td><span class="badge Low">—</span></td><td>0</td><td><span class="badge Low">—</span></td><td>0</td><td><span class="badge Low">—</span></td><td>0</td><td><span class="badge Low">—</span></td><td class="delta-low" data-val="0">−0%</td></tr>
+<tr data-type="VF" data-diff="Medium"><td class="cat-vf"><strong>Iron Uptake</strong></td><td>VF</td><td><span class="diff-badge Medium">Medium</span></td><td>0</td><td><span class="badge Low">—</span></td><td>0</td><td><span class="badge Low">—</span></td><td>0</td><td><span class="badge Low">—</span></td><td>0</td><td><span class="badge Low">—</span></td><td>30</td><td><span class="badge High">High</span></td><td>0</td><td><span class="badge Low">—</span></td><td class="delta-low" data-val="0">−0%</td></tr>
+<tr data-type="AMR" data-diff="Medium"><td class="cat-amr"><strong>Other</strong></td><td>AMR</td><td><span class="diff-badge Medium">Medium</span></td><td>6</td><td><span class="badge Low">Low</span></td><td>36</td><td><span class="badge Medium">Medium</span></td><td>6</td><td><span class="badge Low">Low</span></td><td>0</td><td><span class="badge Low">—</span></td><td>132</td><td><span class="badge Medium">Medium</span></td><td>6</td><td><span class="badge Low">Low</span></td><td class="delta-low" data-val="0">−0%</td></tr>
+<tr data-type="VF" data-diff="Easy"><td class="cat-vf"><strong>Exotoxin</strong></td><td>VF</td><td><span class="diff-badge Easy">Easy</span></td><td>6</td><td><span class="badge High">High</span></td><td>12</td><td><span class="badge Critical">Critical</span></td><td>6</td><td><span class="badge Critical">Critical</span></td><td>0</td><td><span class="badge Low">—</span></td><td>96</td><td><span class="badge Critical">Critical</span></td><td>0</td><td><span class="badge Low">—</span></td><td class="delta-pos" data-val="100">−100%</td></tr>
+<tr data-type="VF" data-diff="Easy"><td class="cat-vf"><strong>Motility</strong></td><td>VF</td><td><span class="diff-badge Easy">Easy</span></td><td>0</td><td><span class="badge Low">—</span></td><td>6</td><td><span class="badge Low">Low</span></td><td>0</td><td><span class="badge Low">—</span></td><td>0</td><td><span class="badge Low">—</span></td><td>0</td><td><span class="badge Low">—</span></td><td>0</td><td><span class="badge Low">—</span></td><td class="delta-low" data-val="0">−0%</td></tr>
+<tr data-type="VF" data-diff="Easy"><td class="cat-vf"><strong>Secretion System</strong></td><td>VF</td><td><span class="diff-badge Easy">Easy</span></td><td>0</td><td><span class="badge Low">—</span></td><td>102</td><td><span class="badge Critical">Critical</span></td><td>12</td><td><span class="badge Critical">Critical</span></td><td>0</td><td><span class="badge Low">—</span></td><td>90</td><td><span class="badge Critical">Critical</span></td><td>0</td><td><span class="badge Low">—</span></td><td class="delta-low" data-val="0">−0%</td></tr>
+</tbody>
+  </table>
+
+  <div class="section-title"><span class="section-num">5</span> Visual Analysis</div>
+  <div class="charts-grid">
+    <div class="chart-box full">
+      <div class="chart-title">Annotation Coverage — Sequences/Contigs with at Least One Gene Hit</div>
+      <div id="chart-annot"></div>
+    </div>
+    <div class="chart-box full">
+      <div class="chart-title">Hit Count Comparison (sorted Easy → Hard)</div>
+      <div class="chart-sub">Zone labels show detectability tiers</div>
+      <div id="chart-bar"></div>
+    </div>
+    <div class="chart-box">
+      <div class="chart-title">Detection Drop-off T1→Tn (sorted by magnitude)</div>
+      <div class="chart-sub">Bar color = detectability tier (red=Hard, amber=Medium, teal=Easy)</div>
+      <div id="chart-dropoff"></div>
+    </div>
+    <div class="chart-box">
+      <div class="chart-title">Average Gene Hits by Detectability Tier</div>
+      <div class="chart-sub">Mean hit count per category within each detectability tier</div>
+      <div id="chart-tier"></div>
+    </div>
+  </div>
+
+</div>
+<div class="footer">
+  Nanopore Pathogenicity Diagnostic Pipeline &nbsp;|&nbsp;
+  VFDB + CARD databases &nbsp;|&nbsp; Alignment: BLAST+ blastn &nbsp;|&nbsp; Assembly: Unicycler
+</div>
+
+<script>
+const COLORS    = ["#3f51b5", "#e65100", "#2e7d32", "#7b1fa2", "#00838f", "#f57f17"];
+const TEST_LBLS = ["T1 Perfect Ref", "T2 Sim Nanopore", "T3 Real SRA", "T4 MRSA RefSeq", "T5 MRSA Nanopore", "T6 Metagenomic"];
+const CATS      = ["Aminoglycoside Resistance", "Immune Evasion", "Regulation", "Adherence", "Invasion", "Iron Uptake", "Other", "Exotoxin", "Motility", "Secretion System"];
+const HARD_C = '#c62828', MED_C = '#f9a825', EASY_C = '#00897b';
+const READ_HISTS   = [{"labels": ["3\u2013553k", "553\u20131102k", "1102\u20131652k", "1652\u20132201k", "2201\u20132751k", "2751\u20133300k", "3300\u20133850k", "3850\u20134400k", "4400\u20134949k", "4949\u20135499k"], "counts": [2, 0, 0, 0, 0, 0, 0, 0, 0, 1]}, {"labels": ["3\u2013270k", "270\u2013538k", "538\u2013805k", "805\u20131072k", "1072\u20131340k", "1340\u20131607k", "1607\u20131874k", "1874\u20132142k", "2142\u20132409k", "2409\u20132677k"], "counts": [107, 66, 47, 20, 13, 9, 3, 1, 1, 2]}, {"labels": ["3\u2013393k", "393\u2013783k", "783\u20131173k", "1173\u20131563k", "1563\u20131953k", "1953\u20132344k", "2344\u20132734k", "2734\u20133124k", "3124\u20133514k", "3514\u20133904k"], "counts": [266, 130, 73, 39, 20, 13, 4, 2, 0, 3]}, {"labels": ["2902k"], "counts": [1]}, {"labels": ["0\u20133k", "3\u20135k", "5\u20138k", "8\u201311k", "11\u201313k", "13\u201316k", "16\u201319k", "19\u201321k", "21\u201324k", "24\u201327k"], "counts": [4503, 366, 91, 26, 7, 3, 1, 2, 0, 1]}, {"labels": ["0\u201310k", "10\u201320k", "20\u201330k", "30\u201340k", "40\u201350k", "50\u201360k", "60\u201370k", "70\u201380k", "80\u201390k", "90\u2013100k"], "counts": [4209, 468, 177, 81, 32, 14, 10, 6, 1, 2]}];
+const CONTIG_HISTS = [{"skipped": true}, {"labels": ["Ctg 1", "Ctg 2", "Ctg 3", "Ctg 4", "Ctg 5", "Ctg 6", "Ctg 7", "Ctg 8", "Ctg 9", "Ctg 10", "Ctg 11", "Ctg 12", "Ctg 13", "Ctg 14", "Ctg 15", "Ctg 16", "Ctg 17", "Ctg 18", "Ctg 19", "Ctg 20", "Ctg 21", "Ctg 22", "Ctg 23", "Ctg 24", "Ctg 25", "Ctg 26", "Ctg 27", "Ctg 28", "Ctg 29", "Ctg 30", "Ctg 31", "Ctg 32", "Ctg 33", "Ctg 34", "Ctg 35", "Ctg 36", "Ctg 37", "Ctg 38", "Ctg 39", "Ctg 40", "Ctg 41", "Ctg 42", "Ctg 43", "Ctg 44", "Ctg 45", "Ctg 46", "Ctg 47", "Ctg 48", "Ctg 49", "Ctg 50", "Ctg 51", "Ctg 52", "Ctg 53", "Ctg 54", "Ctg 55"], "counts": [332, 254, 245, 154, 151, 147, 147, 138, 134, 133, 131, 125, 122, 122, 112, 109, 101, 96, 92, 92, 92, 87, 84, 82, 82, 80, 80, 77, 73, 73, 71, 64, 63, 63, 60, 58, 58, 58, 56, 56, 56, 54, 51, 47, 45, 43, 41, 40, 39, 38, 36, 32, 20, 16, 15], "n50_kbp": 109.8, "n_contigs": 55, "skipped": false}, {"labels": ["Ctg 1", "Ctg 2", "Ctg 3", "Ctg 4", "Ctg 5"], "counts": [3266, 1575, 472, 226, 92], "n50_kbp": 3266.5, "n_contigs": 5, "skipped": false}, {"skipped": true}, {"skipped": true}, {"labels": ["Ctg 1", "Ctg 2", "Ctg 3", "Ctg 4"], "counts": [65, 26, 17, 3], "n50_kbp": 66.0, "n_contigs": 4, "skipped": false}];
+const BAR_SERIES   = [{"name": "T1 Perfect Ref", "y": [0, 0, 0, 6, 0, 0, 6, 6, 0, 0]}, {"name": "T2 Sim Nanopore", "y": [0, 6, 6, 36, 12, 0, 36, 12, 6, 102]}, {"name": "T3 Real SRA", "y": [0, 0, 0, 6, 0, 0, 6, 6, 0, 12]}, {"name": "T4 MRSA RefSeq", "y": [6, 0, 0, 6, 0, 0, 0, 0, 0, 0]}, {"name": "T5 MRSA Nanopore", "y": [192, 96, 0, 102, 0, 30, 132, 96, 0, 90]}, {"name": "T6 Metagenomic", "y": [0, 0, 0, 0, 0, 0, 6, 0, 0, 0]}];
+const DROP_CATS    = ["Adherence", "Exotoxin", "Aminoglycoside Resistance", "Immune Evasion", "Regulation", "Invasion", "Iron Uptake", "Other", "Motility", "Secretion System"];
+const DROP_VALS    = [100, 100, 0, 0, 0, 0, 0, 0, 0, 0];
+const DROP_COLORS  = ["#f9a825", "#00897b", "#c62828", "#c62828", "#c62828", "#f9a825", "#f9a825", "#f9a825", "#00897b", "#00897b"];
+const ANNOT_LBL    = ["T1 \u2014 Perfect Ref", "T2 \u2014 Sim Nanopore", "T3 \u2014 Real SRA", "T4 \u2014 MRSA RefSeq", "T5 \u2014 MRSA Nanopore", "T6 \u2014 Metagenomic"];
+const ANNOT_Y      = [67, 75, 100, 100, 2, 25];
+const ANNOT_TXT    = ["2 / 3 (67%)", "41 / 55 (75%)", "5 / 5 (100%)", "1 / 1 (100%)", "123 / 5000 (2%)", "1 / 4 (25%)"];
+const TIER_LBL     = ["Easy", "Medium", "Hard"];
+const TIER_AVGS    = [[2.0, 40.0, 6.0, 0.0, 62.0, 0.0], [2.0, 16.0, 2.0, 2.0, 44.0, 0.0], [0.0, 4.0, 0.0, 2.0, 96.0, 0.0]];
+const DIV1 = 2.5, DIV2 = 5.5;
+const N_EASY = 3, N_MED = 3;
+
+// ── Read length histograms ────────────────────────────────────────────────────
+const readTraces = READ_HISTS
+  .map((h, i) => ({
+    x: h.labels, y: h.counts, name: TEST_LBLS[i], type: 'bar',
+    marker: {color: COLORS[i], opacity: 0.8},
+  }));
+Plotly.newPlot('hist-reads', readTraces, {
+  barmode: 'group', height: 260,
+  margin: {t:10,b:55,l:55,r:10},
+  xaxis: {title:'Read length', tickfont:{size:10}},
+  yaxis: {title:'Number of reads'},
+  legend: {orientation:'h', y:1.1, x:.5, xanchor:'center'},
+  plot_bgcolor:'#fff', paper_bgcolor:'#fff',
+});
+
+// ── Contig length charts ──────────────────────────────────────────────────────
+const contigWrapper = document.getElementById('contig-hists-wrapper');
+CONTIG_HISTS.forEach((ch, i) => {
+  if (ch.skipped) return;
+  const div = document.createElement('div');
+  div.className = 'chart-box';
+  div.innerHTML = `<div class="chart-title">${TEST_LBLS[i]} — Contig Length Distribution</div>
+    <div class="chart-sub">${ch.n_contigs} contigs · N50 = ${ch.n50_kbp} kbp</div>
+    <div id="contig-chart-${i}"></div>`;
+  contigWrapper.appendChild(div);
+  Plotly.newPlot(`contig-chart-${i}`, [{
+    x: ch.labels, y: ch.counts, type:'bar',
+    marker: {color: COLORS[i], opacity:0.85},
+    hovertemplate: '%{x}: %{y} kbp<extra></extra>',
+  }], {
+    height:220, margin:{t:10,b:55,l:60,r:10},
+    xaxis:{title:'Contig', tickfont:{size:9}, tickangle:-45},
+    yaxis:{title:'Length (kbp)'},
+    plot_bgcolor:'#fff', paper_bgcolor:'#fff', showlegend:false,
+  });
+});
+
+// ── Annotation coverage ───────────────────────────────────────────────────────
+Plotly.newPlot('chart-annot', [{
+  x: ANNOT_LBL, y: ANNOT_Y, type:'bar',
+  marker:{color:COLORS},
+  text: ANNOT_TXT, textposition:'outside',
+}], {
+  height:300, margin:{t:20,b:80,l:65,r:20},
+  yaxis:{title:'% with gene hits', range:[0,115]},
+  plot_bgcolor:'#fff', paper_bgcolor:'#fff', showlegend:false,
+});
+
+// ── Hit count bar chart Easy→Hard ─────────────────────────────────────────────
+const barTraces = BAR_SERIES.map((s,i) => ({
+  name: s.name, x: CATS, y: s.y, type:'bar', marker:{color: COLORS[i]},
+}));
+const nCats = CATS.length;
+Plotly.newPlot('chart-bar', barTraces, {
+  barmode:'group', height:410,
+  margin:{t:55,b:145,l:55,r:20},
+  xaxis:{tickangle:-42, tickfont:{size:10}},
+  yaxis:{title:'Hit Count'},
+  legend:{orientation:'h', y:-0.40, x:.5, xanchor:'center'},
+  plot_bgcolor:'#fff', paper_bgcolor:'#fff',
+  shapes:[
+    {type:'line',x0:DIV1,x1:DIV1,y0:0,y1:1,yref:'paper',line:{color:'#bdbdbd',dash:'dot',width:1.5}},
+    {type:'line',x0:DIV2,x1:DIV2,y0:0,y1:1,yref:'paper',line:{color:'#bdbdbd',dash:'dot',width:1.5}},
+  ],
+  annotations:[
+    {x:DIV1/2,      y:1.1,xref:'x',yref:'paper',text:'← Easy',showarrow:false,font:{color:EASY_C,size:12}},
+    {x:(DIV1+DIV2)/2, y:1.1,xref:'x',yref:'paper',text:'Medium',showarrow:false,font:{color:MED_C,size:12}},
+    {x:(DIV2+nCats-1)/2, y:1.1,xref:'x',yref:'paper',text:'Hard →',showarrow:false,font:{color:HARD_C,size:12}},
+  ]
+});
+
+// ── Drop-off chart ────────────────────────────────────────────────────────────
+Plotly.newPlot('chart-dropoff', [{
+  x: DROP_CATS, y: DROP_VALS, type:'bar',
+  marker:{color: DROP_COLORS},
+  text: DROP_VALS.map(v=>v+'%'), textposition:'outside',
+  hovertemplate:'%{x}<br>Drop: %{y}%<extra></extra>',
+}], {
+  height:400, margin:{t:40,b:145,l:55,r:20},
+  xaxis:{tickangle:-45, tickfont:{size:10}},
+  yaxis:{title:'% Reduction in Hits', range:[0,105]},
+  plot_bgcolor:'#fff', paper_bgcolor:'#fff', showlegend:false,
+  annotations:[
+    {x:.02,y:.97,xref:'paper',yref:'paper',text:'■ Hard',showarrow:false,font:{color:HARD_C,size:11}},
+    {x:.15,y:.97,xref:'paper',yref:'paper',text:'■ Medium',showarrow:false,font:{color:MED_C,size:11}},
+    {x:.30,y:.97,xref:'paper',yref:'paper',text:'■ Easy',showarrow:false,font:{color:EASY_C,size:11}},
+  ]
+});
+
+// ── Tier average chart ────────────────────────────────────────────────────────
+const tierTraces = TEST_LBLS.map((lbl,i) => ({
+  name:lbl, x:TIER_LBL, y:TIER_AVGS.map(t=>t[i]), type:'bar', marker:{color:COLORS[i]},
+}));
+Plotly.newPlot('chart-tier', tierTraces, {
+  barmode:'group', height:360,
+  margin:{t:20,b:60,l:65,r:20},
+  xaxis:{title:'Detectability Tier'},
+  yaxis:{title:'Average gene hits per category'},
+  legend:{orientation:'h', y:1.1, x:.5, xanchor:'center'},
+  plot_bgcolor:'#fff', paper_bgcolor:'#fff',
+});
+
+// ── Table sort + filter ───────────────────────────────────────────────────────
+let sortCol = -1, sortAsc = true;
+const NUMERIC_COLS = Array.from({length: 6}, (_, i) => 3 + i*2);
+
+function sortTable(col) {
+  const tbody = document.getElementById('classTableBody');
+  const rows  = Array.from(tbody.querySelectorAll('tr[data-type]'));
+  if (sortCol === col) sortAsc = !sortAsc; else { sortCol = col; sortAsc = true; }
+  rows.sort((a, b) => {
+    let av = a.cells[col]?.textContent.trim() || '';
+    let bv = b.cells[col]?.textContent.trim() || '';
+    if (NUMERIC_COLS.includes(col)) return sortAsc ? parseInt(av)-parseInt(bv) : parseInt(bv)-parseInt(av);
+    if (col === 15) {
+      const an = parseFloat(a.cells[col]?.dataset.val)||0;
+      const bn = parseFloat(b.cells[col]?.dataset.val)||0;
+      return sortAsc ? an-bn : bn-an;
+    }
+    return sortAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+  });
+  rows.forEach(r => tbody.appendChild(r));
+  applyFilters();
+}
+
+function applyFilters() {
+  const tv = document.getElementById('filter-type').value;
+  const dv = document.getElementById('filter-diff').value;
+  document.querySelectorAll('#classTableBody tr[data-type]').forEach(r => {
+    r.style.display =
+      (tv==='all'||r.dataset.type===tv) && (dv==='all'||r.dataset.diff===dv) ? '' : 'none';
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "sample": "test4_mrsa_reference",
+  "categories": [
+    {
+      "category": "Adherence",
+      "unique_genes": 1,
+      "hit_count": 6,
+      "mean_identity": 98.11,
+      "mean_coverage": 0.12,
+      "tpm": 1000000.0,
+      "risk_level": "Medium",
+      "gene_names": [
+        "cna"
+      ]
+    },
+    {
+      "category": "Aminoglycoside Resistance",
+      "unique_genes": 1,
+      "hit_count": 6,
+      "mean_identity": 98.83,
+      "mean_coverage": 0.09,
+      "tpm": 1000000.0,
+      "risk_level": "Medium",
+      "gene_names": [
+        "gb|FHDU01000010.1|-|53978-56636|ARO:3004047|kdpD"
+      ]
+    }
+  ]
+}

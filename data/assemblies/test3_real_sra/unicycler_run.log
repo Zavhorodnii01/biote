@@ -1,0 +1,71 @@
+tput: No value for $TERM and no -T specified
+tput: No value for $TERM and no -T specified
+tput: No value for $TERM and no -T specified
+
+Starting Unicycler (2026-05-26 01:35:51)
+    Welcome to Unicycler, an assembly pipeline for bacterial genomes. Since you
+provided only long reads, Unicycler will assemble the reads with miniasm and
+then run repeated polishing rounds using Racon.
+    For more information, please see https://github.com/rrwick/Unicycler
+
+Command: /opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/unicycler -l /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/ecoli_O157H7_real_sra.fasta -o /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test3_real_sra -t 1 --mode normal
+
+Unicycler version: v0.5.1
+Using 1 thread
+
+The output directory already exists and files may be reused or overwritten:
+  /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test3_real_sra
+
+Dependencies:
+  Program       Version   Status  
+  spades.py               not used
+  racon         1.5.0     good    
+  makeblastdb   2.16.0+   good    
+  tblastn       2.16.0+   good    
+
+
+Loading reads (2026-05-26 01:35:51)
+0 / 16,685 (0.0%)167 / 16,685 (1.0%) - 1,559,369 bp334 / 16,685 (2.0%) - 3,272,882 bp501 / 16,685 (3.0%) - 4,922,358 bp668 / 16,685 (4.0%) - 6,617,503 bp835 / 16,685 (5.0%) - 8,386,948 bp1,002 / 16,685 (6.0%) - 10,178,321 bp1,168 / 16,685 (7.0%) - 11,909,672 bp1,335 / 16,685 (8.0%) - 13,567,034 bp1,502 / 16,685 (9.0%) - 14,969,568 bp1,669 / 16,685 (10.0%) - 16,561,677 bp1,836 / 16,685 (11.0%) - 18,143,294 bp2,003 / 16,685 (12.0%) - 19,933,032 bp2,170 / 16,685 (13.0%) - 21,586,784 bp2,336 / 16,685 (14.0%) - 23,205,037 bp2,503 / 16,685 (15.0%) - 25,017,227 bp2,670 / 16,685 (16.0%) - 26,665,325 bp2,837 / 16,685 (17.0%) - 28,586,649 bp3,004 / 16,685 (18.0%) - 30,362,243 bp3,171 / 16,685 (19.0%) - 31,985,147 bp3,337 / 16,685 (20.0%) - 33,688,543 bp3,504 / 16,685 (21.0%) - 35,343,973 bp3,671 / 16,685 (22.0%) - 37,007,116 bp3,838 / 16,685 (23.0%) - 38,659,775 bp4,005 / 16,685 (24.0%) - 40,356,817 bp4,172 / 16,685 (25.0%) - 42,096,220 bp4,339 / 16,685 (26.0%) - 43,919,839 bp4,505 / 16,685 (27.0%) - 45,425,797 bp4,672 / 16,685 (28.0%) - 46,951,452 bp4,839 / 16,685 (29.0%) - 48,610,214 bp5,006 / 16,685 (30.0%) - 50,368,526 bp5,173 / 16,685 (31.0%) - 52,019,303 bp5,340 / 16,685 (32.0%) - 53,732,272 bp5,507 / 16,685 (33.0%) - 55,369,577 bp5,673 / 16,685 (34.0%) - 56,954,186 bp5,840 / 16,685 (35.0%) - 58,789,285 bp6,007 / 16,685 (36.0%) - 60,661,751 bp6,174 / 16,685 (37.0%) - 62,228,704 bp6,341 / 16,685 (38.0%) - 63,730,840 bp6,508 / 16,685 (39.0%) - 65,274,653 bp6,674 / 16,685 (40.0%) - 66,912,184 bp6,841 / 16,685 (41.0%) - 68,672,672 bp7,008 / 16,685 (42.0%) - 70,381,663 bp7,175 / 16,685 (43.0%) - 72,136,784 bp7,342 / 16,685 (44.0%) - 73,865,841 bp7,509 / 16,685 (45.0%) - 75,500,743 bp7,676 / 16,685 (46.0%) - 77,074,503 bp7,842 / 16,685 (47.0%) - 78,726,075 bp8,009 / 16,685 (48.0%) - 80,404,014 bp8,176 / 16,685 (49.0%) - 82,118,967 bp8,343 / 16,685 (50.0%) - 83,938,401 bp8,510 / 16,685 (51.0%) - 85,739,813 bp8,677 / 16,685 (52.0%) - 87,544,304 bp8,844 / 16,685 (53.0%) - 89,158,908 bp9,010 / 16,685 (54.0%) - 90,978,581 bp9,177 / 16,685 (55.0%) - 92,686,687 bp9,344 / 16,685 (56.0%) - 94,266,547 bp9,511 / 16,685 (57.0%) - 95,809,985 bp9,678 / 16,685 (58.0%) - 97,486,543 bp9,845 / 16,685 (59.0%) - 99,114,069 bp10,011 / 16,685 (60.0%) - 100,871,181 bp10,178 / 16,685 (61.0%) - 102,496,688 bp10,345 / 16,685 (62.0%) - 104,289,669 bp10,512 / 16,685 (63.0%) - 105,861,467 bp10,679 / 16,685 (64.0%) - 107,537,177 bp10,846 / 16,685 (65.0%) - 109,195,066 bp11,013 / 16,685 (66.0%) - 110,767,345 bp11,179 / 16,685 (67.0%) - 112,313,914 bp11,346 / 16,685 (68.0%) - 113,937,542 bp11,513 / 16,685 (69.0%) - 115,546,022 bp11,680 / 16,685 (70.0%) - 117,288,492 bp11,847 / 16,685 (71.0%) - 118,929,645 bp12,014 / 16,685 (72.0%) - 120,617,218 bp12,181 / 16,685 (73.0%) - 122,170,709 bp12,347 / 16,685 (74.0%) - 123,842,625 bp12,514 / 16,685 (75.0%) - 125,598,200 bp12,681 / 16,685 (76.0%) - 127,189,389 bp12,848 / 16,685 (77.0%) - 128,790,111 bp13,015 / 16,685 (78.0%) - 130,404,632 bp13,182 / 16,685 (79.0%) - 132,056,082 bp13,348 / 16,685 (80.0%) - 133,643,376 bp13,515 / 16,685 (81.0%) - 135,390,431 bp13,682 / 16,685 (82.0%) - 137,064,783 bp13,849 / 16,685 (83.0%) - 138,700,949 bp14,016 / 16,685 (84.0%) - 140,294,173 bp14,183 / 16,685 (85.0%) - 142,057,176 bp14,350 / 16,685 (86.0%) - 143,673,457 bp14,516 / 16,685 (87.0%) - 145,375,437 bp14,683 / 16,685 (88.0%) - 147,035,077 bp14,850 / 16,685 (89.0%) - 148,868,305 bp15,017 / 16,685 (90.0%) - 150,540,277 bp15,184 / 16,685 (91.0%) - 152,284,859 bp15,351 / 16,685 (92.0%) - 154,142,862 bp15,518 / 16,685 (93.0%) - 155,740,613 bp15,684 / 16,685 (94.0%) - 157,337,291 bp15,851 / 16,685 (95.0%) - 159,275,920 bp16,018 / 16,685 (96.0%) - 160,921,733 bp16,185 / 16,685 (97.0%) - 162,600,284 bp16,352 / 16,685 (98.0%) - 164,355,845 bp16,519 / 16,685 (99.0%) - 166,158,054 bp16,685 / 16,685 (100.0%) - 167,838,906 bp16,685 / 16,685 (100.0%) - 167,838,906 bp
+
+
+Assembling contigs and long reads with miniasm (2026-05-26 01:35:52)
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test3_real_sra/miniasm_assembly/01_assembly_reads.fastq:
+  16,685 long reads
+
+Finding overlaps with minimap... success
+  858,755 overlaps
+
+Assembling reads with miniasm... success
+  689 segments, 687 links
+
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test3_real_sra/miniasm_assembly/11_branching_paths_removed.gfa
+Merging segments into unitigs:
+  5 linear unitigs
+  total size = 5,629,881 bp
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test3_real_sra/miniasm_assembly/12_unitig_graph.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test3_real_sra/002_unitig_graph.gfa
+
+
+Polishing miniasm assembly with Racon (2026-05-26 01:39:11)
+    Unicycler now uses Racon to polish the miniasm assembly. It does multiple
+rounds of polishing to get the best consensus. Circular unitigs are rotated
+between rounds such that all parts (including the ends) are polished well.
+
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test3_real_sra/miniasm_assembly/racon_polish/polishing_reads.fastq:
+  16,685 long reads
+
+Polish       Assembly          Mapping
+round            size          quality
+begin       5,629,881        15,456.02
+1           5,635,018        15,702.16
+2           5,635,036        15,702.31
+3           5,635,043        15,702.30
+
+Best polish: /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test3_real_sra/miniasm_assembly/racon_polish/011_rotated.fasta
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test3_real_sra/miniasm_assembly/13_racon_polished.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test3_real_sra/003_racon_polished.gfa
+
+
+Assembly complete (2026-05-26 02:02:57)
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test3_real_sra/assembly.gfa
+

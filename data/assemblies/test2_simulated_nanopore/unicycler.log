@@ -1,0 +1,486 @@
+
+Starting Unicycler (2026-05-19 11:23:09)
+----------------------------------------
+    Welcome to Unicycler, an assembly pipeline for bacterial genomes. Since you provided only long reads, Unicycler will assemble the reads with miniasm and then run repeated polishing rounds using Racon.
+    For more information, please see https://github.com/rrwick/Unicycler
+
+Command: /opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/unicycler -l /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/ecoli_O157H7_simulated.fasta -o /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore -t 1 --mode normal
+
+Unicycler version: v0.5.1
+Using 1 thread
+
+The output directory already exists and files may be reused or overwritten:
+  /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore
+
+Dependencies:
+  Program       Version   Status  
+  spades.py               not used
+  racon         1.5.0     good    
+  makeblastdb   2.16.0+   good    
+  tblastn       2.16.0+   good    
+
+
+Loading reads (2026-05-19 11:23:10)
+-----------------------------------
+8,201 / 8,201 (100.0%) - 65,503,270 bp
+
+
+Assembling contigs and long reads with miniasm (2026-05-19 11:23:10)
+--------------------------------------------------------------------
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/01_assembly_reads.fastq:
+  8,201 long reads
+
+Finding overlaps with minimap... 
+success
+  160,580 overlaps
+
+Assembling reads with miniasm... 
+success
+  819 segments, 773 links
+
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/11_branching_paths_removed.gfa
+Merging segments into unitigs:
+  55 linear unitigs
+  total size = 4,957,994 bp
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/12_unitig_graph.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/002_unitig_graph.gfa
+
+
+Polishing miniasm assembly with Racon (2026-05-19 11:23:29)
+-----------------------------------------------------------
+    Unicycler now uses Racon to polish the miniasm assembly. It does multiple rounds of polishing to get the best consensus. Circular unitigs are rotated between rounds such that all parts (including the ends) are polished well.
+
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/racon_polish/polishing_reads.fastq:
+  8,201 long reads
+
+Polish       Assembly          Mapping
+round            size          quality
+begin       4,957,994         7,163.37
+1           4,960,226         7,306.84
+2           4,959,086         7,318.85
+3           4,958,653         7,325.01
+
+Best polish: /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/racon_polish/016_rotated.fasta
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/13_racon_polished.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/003_racon_polished.gfa
+
+
+Assembly complete (2026-05-19 11:28:35)
+---------------------------------------
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/assembly.gfa
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Starting Unicycler (2026-05-21 01:00:41)
+----------------------------------------
+    Welcome to Unicycler, an assembly pipeline for bacterial genomes. Since you provided only long reads, Unicycler will assemble the reads with miniasm and then run repeated polishing rounds using Racon.
+    For more information, please see https://github.com/rrwick/Unicycler
+
+Command: /opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/unicycler -l /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/ecoli_O157H7_simulated.fasta -o /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore -t 1 --mode normal
+
+Unicycler version: v0.5.1
+Using 1 thread
+
+The output directory already exists and files may be reused or overwritten:
+  /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore
+
+Dependencies:
+  Program       Version   Status  
+  spades.py               not used
+  racon         1.5.0     good    
+  makeblastdb   2.16.0+   good    
+  tblastn       2.16.0+   good    
+
+
+Loading reads (2026-05-21 01:00:42)
+-----------------------------------
+8,201 / 8,201 (100.0%) - 65,503,270 bp
+
+
+Assembling contigs and long reads with miniasm (2026-05-21 01:00:43)
+--------------------------------------------------------------------
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/01_assembly_reads.fastq:
+  8,201 long reads
+
+Finding overlaps with minimap... 
+success
+  160,580 overlaps
+
+Assembling reads with miniasm... 
+success
+  819 segments, 773 links
+
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/11_branching_paths_removed.gfa
+Merging segments into unitigs:
+  55 linear unitigs
+  total size = 4,957,994 bp
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/12_unitig_graph.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/002_unitig_graph.gfa
+
+
+Polishing miniasm assembly with Racon (2026-05-21 01:01:35)
+-----------------------------------------------------------
+    Unicycler now uses Racon to polish the miniasm assembly. It does multiple rounds of polishing to get the best consensus. Circular unitigs are rotated between rounds such that all parts (including the ends) are polished well.
+
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/racon_polish/polishing_reads.fastq:
+  8,201 long reads
+
+Polish       Assembly          Mapping
+round            size          quality
+begin       4,957,994         7,163.37
+1           4,960,226         7,306.84
+2           4,959,086         7,318.85
+3           4,958,653         7,325.01
+
+Best polish: /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/racon_polish/016_rotated.fasta
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/13_racon_polished.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/003_racon_polished.gfa
+
+
+Assembly complete (2026-05-21 01:09:34)
+---------------------------------------
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/assembly.gfa
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Starting Unicycler (2026-05-22 01:00:36)
+----------------------------------------
+    Welcome to Unicycler, an assembly pipeline for bacterial genomes. Since you provided only long reads, Unicycler will assemble the reads with miniasm and then run repeated polishing rounds using Racon.
+    For more information, please see https://github.com/rrwick/Unicycler
+
+Command: /opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/unicycler -l /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/ecoli_O157H7_simulated.fasta -o /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore -t 1 --mode normal
+
+Unicycler version: v0.5.1
+Using 1 thread
+
+The output directory already exists and files may be reused or overwritten:
+  /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore
+
+Dependencies:
+  Program       Version   Status  
+  spades.py               not used
+  racon         1.5.0     good    
+  makeblastdb   2.16.0+   good    
+  tblastn       2.16.0+   good    
+
+
+Loading reads (2026-05-22 01:00:36)
+-----------------------------------
+8,201 / 8,201 (100.0%) - 65,503,270 bp
+
+
+Assembling contigs and long reads with miniasm (2026-05-22 01:00:36)
+--------------------------------------------------------------------
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/01_assembly_reads.fastq:
+  8,201 long reads
+
+Finding overlaps with minimap... 
+success
+  160,580 overlaps
+
+Assembling reads with miniasm... 
+success
+  819 segments, 773 links
+
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/11_branching_paths_removed.gfa
+Merging segments into unitigs:
+  55 linear unitigs
+  total size = 4,957,994 bp
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/12_unitig_graph.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/002_unitig_graph.gfa
+
+
+Polishing miniasm assembly with Racon (2026-05-22 01:01:20)
+-----------------------------------------------------------
+    Unicycler now uses Racon to polish the miniasm assembly. It does multiple rounds of polishing to get the best consensus. Circular unitigs are rotated between rounds such that all parts (including the ends) are polished well.
+
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/racon_polish/polishing_reads.fastq:
+  8,201 long reads
+
+Polish       Assembly          Mapping
+round            size          quality
+begin       4,957,994         7,163.37
+1           4,960,226         7,306.84
+2           4,959,086         7,318.85
+3           4,958,653         7,325.01
+
+Best polish: /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/racon_polish/016_rotated.fasta
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/13_racon_polished.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/003_racon_polished.gfa
+
+
+Assembly complete (2026-05-22 01:24:47)
+---------------------------------------
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/assembly.gfa
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Starting Unicycler (2026-05-24 01:00:44)
+----------------------------------------
+    Welcome to Unicycler, an assembly pipeline for bacterial genomes. Since you provided only long reads, Unicycler will assemble the reads with miniasm and then run repeated polishing rounds using Racon.
+    For more information, please see https://github.com/rrwick/Unicycler
+
+Command: /opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/unicycler -l /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/ecoli_O157H7_simulated.fasta -o /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore -t 1 --mode normal
+
+Unicycler version: v0.5.1
+Using 1 thread
+
+The output directory already exists and files may be reused or overwritten:
+  /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore
+
+Dependencies:
+  Program       Version   Status  
+  spades.py               not used
+  racon         1.5.0     good    
+  makeblastdb   2.16.0+   good    
+  tblastn       2.16.0+   good    
+
+
+Loading reads (2026-05-24 01:00:44)
+-----------------------------------
+8,201 / 8,201 (100.0%) - 65,503,270 bp
+
+
+Assembling contigs and long reads with miniasm (2026-05-24 01:00:45)
+--------------------------------------------------------------------
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/01_assembly_reads.fastq:
+  8,201 long reads
+
+Finding overlaps with minimap... 
+success
+  160,580 overlaps
+
+Assembling reads with miniasm... 
+success
+  819 segments, 773 links
+
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/11_branching_paths_removed.gfa
+Merging segments into unitigs:
+  55 linear unitigs
+  total size = 4,957,994 bp
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/12_unitig_graph.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/002_unitig_graph.gfa
+
+
+Polishing miniasm assembly with Racon (2026-05-24 01:01:32)
+-----------------------------------------------------------
+    Unicycler now uses Racon to polish the miniasm assembly. It does multiple rounds of polishing to get the best consensus. Circular unitigs are rotated between rounds such that all parts (including the ends) are polished well.
+
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/racon_polish/polishing_reads.fastq:
+  8,201 long reads
+
+Polish       Assembly          Mapping
+round            size          quality
+begin       4,957,994         7,163.37
+1           4,960,226         7,306.84
+2           4,959,086         7,318.85
+3           4,958,653         7,325.01
+
+Best polish: /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/racon_polish/016_rotated.fasta
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/13_racon_polished.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/003_racon_polished.gfa
+
+
+Assembly complete (2026-05-24 01:09:44)
+---------------------------------------
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/assembly.gfa
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Starting Unicycler (2026-05-25 01:00:44)
+----------------------------------------
+    Welcome to Unicycler, an assembly pipeline for bacterial genomes. Since you provided only long reads, Unicycler will assemble the reads with miniasm and then run repeated polishing rounds using Racon.
+    For more information, please see https://github.com/rrwick/Unicycler
+
+Command: /opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/unicycler -l /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/ecoli_O157H7_simulated.fasta -o /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore -t 1 --mode normal
+
+Unicycler version: v0.5.1
+Using 1 thread
+
+The output directory already exists and files may be reused or overwritten:
+  /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore
+
+Dependencies:
+  Program       Version   Status  
+  spades.py               not used
+  racon         1.5.0     good    
+  makeblastdb   2.16.0+   good    
+  tblastn       2.16.0+   good    
+
+
+Loading reads (2026-05-25 01:00:44)
+-----------------------------------
+8,201 / 8,201 (100.0%) - 65,503,270 bp
+
+
+Assembling contigs and long reads with miniasm (2026-05-25 01:00:44)
+--------------------------------------------------------------------
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/01_assembly_reads.fastq:
+  8,201 long reads
+
+Finding overlaps with minimap... 
+success
+  160,580 overlaps
+
+Assembling reads with miniasm... 
+success
+  819 segments, 773 links
+
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/11_branching_paths_removed.gfa
+Merging segments into unitigs:
+  55 linear unitigs
+  total size = 4,957,994 bp
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/12_unitig_graph.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/002_unitig_graph.gfa
+
+
+Polishing miniasm assembly with Racon (2026-05-25 01:01:36)
+-----------------------------------------------------------
+    Unicycler now uses Racon to polish the miniasm assembly. It does multiple rounds of polishing to get the best consensus. Circular unitigs are rotated between rounds such that all parts (including the ends) are polished well.
+
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/racon_polish/polishing_reads.fastq:
+  8,201 long reads
+
+Polish       Assembly          Mapping
+round            size          quality
+begin       4,957,994         7,163.37
+1           4,960,226         7,306.84
+2           4,959,086         7,318.85
+3           4,958,653         7,325.01
+
+Best polish: /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/racon_polish/016_rotated.fasta
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/13_racon_polished.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/003_racon_polished.gfa
+
+
+Assembly complete (2026-05-25 01:09:45)
+---------------------------------------
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/assembly.gfa
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Starting Unicycler (2026-05-26 01:00:50)
+----------------------------------------
+    Welcome to Unicycler, an assembly pipeline for bacterial genomes. Since you provided only long reads, Unicycler will assemble the reads with miniasm and then run repeated polishing rounds using Racon.
+    For more information, please see https://github.com/rrwick/Unicycler
+
+Command: /opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/unicycler -l /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/ecoli_O157H7_simulated.fasta -o /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore -t 1 --mode normal
+
+Unicycler version: v0.5.1
+Using 1 thread
+
+The output directory already exists and files may be reused or overwritten:
+  /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore
+
+Dependencies:
+  Program       Version   Status  
+  spades.py               not used
+  racon         1.5.0     good    
+  makeblastdb   2.16.0+   good    
+  tblastn       2.16.0+   good    
+
+
+Loading reads (2026-05-26 01:00:50)
+-----------------------------------
+8,201 / 8,201 (100.0%) - 65,503,270 bp
+
+
+Assembling contigs and long reads with miniasm (2026-05-26 01:00:51)
+--------------------------------------------------------------------
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/01_assembly_reads.fastq:
+  8,201 long reads
+
+Finding overlaps with minimap... 
+success
+  160,580 overlaps
+
+Assembling reads with miniasm... 
+success
+  819 segments, 773 links
+
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/11_branching_paths_removed.gfa
+Merging segments into unitigs:
+  55 linear unitigs
+  total size = 4,957,994 bp
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/12_unitig_graph.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/002_unitig_graph.gfa
+
+
+Polishing miniasm assembly with Racon (2026-05-26 01:01:45)
+-----------------------------------------------------------
+    Unicycler now uses Racon to polish the miniasm assembly. It does multiple rounds of polishing to get the best consensus. Circular unitigs are rotated between rounds such that all parts (including the ends) are polished well.
+
+Saving to /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/racon_polish/polishing_reads.fastq:
+  8,201 long reads
+
+Polish       Assembly          Mapping
+round            size          quality
+begin       4,957,994         7,163.37
+1           4,960,226         7,306.84
+2           4,959,086         7,318.85
+3           4,958,653         7,325.01
+
+Best polish: /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/racon_polish/016_rotated.fasta
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/miniasm_assembly/13_racon_polished.gfa
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/003_racon_polished.gfa
+
+
+Assembly complete (2026-05-26 01:10:05)
+---------------------------------------
+Saving /Users/nazariizavhorodnii/PycharmProjects/biote/data/assemblies/test2_simulated_nanopore/assembly.gfa
+

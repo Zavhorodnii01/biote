@@ -39,6 +39,7 @@ class UnicyclerResult:
     total_bases: int = 0
     mean_contig_length: float = 0.0
     error_message: str = ""
+    contig_lengths: list = field(default_factory=list)
 
 
 class UnicyclerAssembler:
@@ -73,10 +74,30 @@ class UnicyclerAssembler:
             self.mode, self.threads,
         )
 
+    # Known install locations for unicycler binary
+    _UNICYCLER_PATHS = [
+        "/opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/unicycler",
+        "/opt/homebrew/Caskroom/miniconda/base/bin/unicycler",
+        "/opt/miniconda3/envs/bioinfo/bin/unicycler",
+    ]
+
     @staticmethod
     def is_available() -> bool:
-        """Check if Unicycler is available in PATH."""
-        return shutil.which("unicycler") is not None
+        """Check if Unicycler is available in PATH or known conda env locations."""
+        if shutil.which("unicycler"):
+            return True
+        return any(Path(p).exists() for p in UnicyclerAssembler._UNICYCLER_PATHS)
+
+    @staticmethod
+    def _binary() -> str:
+        """Return the unicycler binary path."""
+        found = shutil.which("unicycler")
+        if found:
+            return found
+        for p in UnicyclerAssembler._UNICYCLER_PATHS:
+            if Path(p).exists():
+                return p
+        return "unicycler"
 
     def assemble(
         self,
@@ -117,7 +138,7 @@ class UnicyclerAssembler:
 
         # ── Build Unicycler command ───────────────────────────────────────
         cmd = [
-            "unicycler",
+            self._binary(),
             "-l", str(input_fasta),
             "-o", str(output_dir),
             "-t", str(self.threads),
@@ -198,6 +219,7 @@ class UnicyclerAssembler:
                 n50=stats.n50,
                 total_bases=stats.total_bases,
                 mean_contig_length=stats.mean_read_length,
+                contig_lengths=stats.read_lengths,
             )
 
         except Exception as e:

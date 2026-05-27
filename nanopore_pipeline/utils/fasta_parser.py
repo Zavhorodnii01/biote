@@ -8,7 +8,7 @@ Primary input format: FASTA (Nanopore basecalled output).
 from __future__ import annotations
 
 import gzip
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Generator
 
@@ -43,6 +43,7 @@ class FastaStats:
     max_read_length: int = 0
     mean_gc_content: float = 0.0
     n50: int = 0
+    read_lengths: list[int] = field(default_factory=list)
 
 
 def _open_file(path: Path):
@@ -122,4 +123,5 @@ def compute_fasta_stats(path: Path) -> FastaStats:
         max_read_length=max(lengths),
         mean_gc_content=total_gc / len(lengths),
         n50=n50,
+        read_lengths=lengths,
     )

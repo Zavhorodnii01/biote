@@ -1,0 +1,161 @@
+{
+  "sample": "test2_simulated_nanopore",
+  "categories": [
+    {
+      "category": "Other",
+      "unique_genes": 6,
+      "hit_count": 36,
+      "mean_identity": 88.64,
+      "mean_coverage": 2.16,
+      "tpm": 1000000.0,
+      "risk_level": "Medium",
+      "gene_names": [
+        "eae",
+        "kdsA",
+        "entF",
+        "acrB",
+        "rpoS",
+        "tccP2"
+      ]
+    },
+    {
+      "category": "Regulation",
+      "unique_genes": 1,
+      "hit_count": 6,
+      "mean_identity": 84.48,
+      "mean_coverage": 0.27,
+      "tpm": 1000000.0,
+      "risk_level": "Low",
+      "gene_names": [
+        "rcsB"
+      ]
+    },
+    {
+      "category": "Secretion System",
+      "unique_genes": 15,
+      "hit_count": 102,
+      "mean_identity": 96.27,
+      "mean_coverage": 2.65,
+      "tpm": 1000000.0,
+      "risk_level": "Critical",
+      "gene_names": [
+        "espN",
+        "espY3",
+        "espL2",
+        "nleG5-2",
+        "espX6",
+        "espX4",
+        "espY4",
+        "espFu/tccP",
+        "espX2",
+        "rhs/PAAR",
+        "espL1",
+        "espL4",
+        "nleA/espI",
+        "espW",
+        "espX1"
+      ]
+    },
+    {
+      "category": "Exotoxin",
+      "unique_genes": 2,
+      "hit_count": 12,
+      "mean_identity": 99.97,
+      "mean_coverage": 5.48,
+      "tpm": 1000000.0,
+      "risk_level": "Critical",
+      "gene_names": [
+        "stx1A",
+        "toxB"
+      ]
+    },
+    {
+      "category": "Adherence",
+      "unique_genes": 6,
+      "hit_count": 36,
+      "mean_identity": 84.76,
+      "mean_coverage": 2.24,
+      "tpm": 1000000.0,
+      "risk_level": "High",
+      "gene_names": [
+        "paa",
+        "fimD",
+        "htpB",
+        "cgsG",
+        "tufA",
+        "IlpA"
+      ]
+    },
+    {
+      "category": "Immune Evasion",
+      "unique_genes": 1,
+      "hit_count": 6,
+      "mean_identity": 71.63,
+      "mean_coverage": 1.6,
+      "tpm": 1000000.0,
+      "risk_level": "Low",
+      "gene_names": [
+        "rfbK1"
+      ]
+    },
+    {
+      "category": "Invasion",
+      "unique_genes": 2,
+      "hit_count": 12,
+      "mean_identity": 95.43,
+      "mean_coverage": 2.05,
+      "tpm": 1000000.0,
+      "risk_level": "High",
+      "gene_names": [
+        "aslA",
+        "ibeC"
+      ]
+    },
+    {
+      "category": "Motility",
+      "unique_genes": 1,
+      "hit_count": 6,
+      "mean_identity": 82.09,
+      "mean_coverage": 2.67,
+      "tpm": 1000000.0,
+      "risk_level": "Low",
+      "gene_names": [
+        "flhA"
+      ]
+    },
+    {
+      "category": "Other",
+      "unique_genes": 23,
+      "hit_count": 138,
+      "mean_identity": 94.3,
+      "mean_coverage": 1.69,
+      "tpm": 1000000.0,
+      "risk_level": "Medium",
+      "gene_names": [
+        "gb|CP000800.1|-|1191727-1192954|ARO:3001329|mdtG",
+        "gb|U00096.1|+|2155262-2158385|ARO:3000793|mdtB",
+        "gb|AE006468.2|-|2039654-2040377|ARO:3000826|sdiA",
+        "gb|U00096.3|-|4567286-4568519|ARO:3001214|mdtM",
+        "gb|BA000007.3|-|4903688-4905062|ARO:3000830|cpxA",
+        "gb|U00096.3|-|481253-484403|ARO:3000216|acrB",
+        "gb|U00096.1|+|2812615-2814154|ARO:3000074|emrB",
+        "gb|AP009048.1|+|1621287-1621671|ARO:3000263|marA",
+        "gb|BA000007.3|-|1737690-1738104|ARO:3000676|H-NS",
+        "gb|AP009048.1|-|4304505-4306557|ARO:3003549|mdtO",
+        "gb|FJ768952.1|+|0-1488|ARO:3000237|TolC",
+        "gb|AP009048.1|-|4153663-4154296|ARO:3000518|CRP",
+        "gb|AP009048.1|+|2586250-2589364|ARO:3000491|acrD",
+        "gb|U00096.1|+|2484373-2487967|ARO:3000833|evgS",
+        "gb|JQ394987.1|+|0-1233|ARO:3001328|Ecol_mdfA",
+        "gb|CP007727.1|-|807206-809555|ARO:3005059|LptD",
+        "gb|U00096.1|+|3415032-3418137|ARO:3000502|AcrF",
+        "gb|U00096.3|-|721055-721733|ARO:3003841|kdpE",
+        "gb|U00096.3|+|966620-968369|ARO:3003950|msbA",
+        "gb|AP006725.1|+|2483889-2484252|ARO:3004580|Kpne_KpnE",
+        "gb|U00096.1|+|3660413-3663527|ARO:3000796|mdtF",
+        "gb|CP014358.1|-|2161325-2162750|ARO:3001327|MdtK",
+        "gb|Z11877.1|+|485-818|ARO:3004039|Ecol_emrE"
+      ]
+    }
+  ]
+}

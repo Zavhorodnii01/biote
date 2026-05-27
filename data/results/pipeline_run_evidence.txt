@@ -1,0 +1,56 @@
+Pipeline Run Evidence
+=====================
+Timestamp : Tue May 26 04:41:57 CEST 2026
+Host      : Nazariis-MacBook-Air.local
+
+Data files present:
+  322M /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/ecoli_O157H7_real_sra.fasta
+  5.4M /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/ecoli_O157H7_reference.fasta
+  126M /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/ecoli_O157H7_simulated.fasta
+  25M /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/metagenomic_nanopore_sra.fasta
+  5.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/mrsa_nanopore_sra.fasta
+  2.8M /Users/nazariizavhorodnii/PycharmProjects/biote/data/samples/mrsa_reference.fasta
+
+Output reports:
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/benchmark_heatmap.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/compare_pre_seeded_vs_pre_seeded_heatmap.html
+  39K /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/comparison_report.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/demo_benchmark_heatmap.html
+  38K /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/demo_report.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/ecoli_O157H7_reference_amr_alignment_quality.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/ecoli_O157H7_reference_profile.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/ecoli_O157H7_reference_risk_dashboard.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/ecoli_O157H7_reference_vf_alignment_quality.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/fold_change_pre_seeded_vs_pre_seeded.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test1_perfect_reference_amr_alignment_quality.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test1_perfect_reference_profile.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test1_perfect_reference_risk_dashboard.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test1_perfect_reference_vf_alignment_quality.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test2_simulated_nanopore_amr_alignment_quality.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test2_simulated_nanopore_profile.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test2_simulated_nanopore_risk_dashboard.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test2_simulated_nanopore_vf_alignment_quality.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test3_real_sra_amr_alignment_quality.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test3_real_sra_profile.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test3_real_sra_risk_dashboard.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test3_real_sra_vf_alignment_quality.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test4_mrsa_reference_amr_alignment_quality.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test4_mrsa_reference_profile.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test4_mrsa_reference_risk_dashboard.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test4_mrsa_reference_vf_alignment_quality.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test5_mrsa_nanopore_amr_alignment_quality.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test5_mrsa_nanopore_profile.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test5_mrsa_nanopore_risk_dashboard.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test5_mrsa_nanopore_vf_alignment_quality.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test6_metagenomic_amr_alignment_quality.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test6_metagenomic_profile.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test6_metagenomic_risk_dashboard.html
+  4.6M /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/test6_metagenomic_vf_alignment_quality.html
+
+Tools available:
+  blastn    : blastn: 2.16.0+
+  unicycler : /Users/nazariizavhorodnii/PycharmProjects/biote/run_overnight.sh: line 181: /opt/homebrew/Caskroom/miniconda/base/bin/unicycler: No such file or directory
+not found
+  python    : Python 3.13.13
+
+Log file: /Users/nazariizavhorodnii/PycharmProjects/biote/data/results/overnight_run.log
