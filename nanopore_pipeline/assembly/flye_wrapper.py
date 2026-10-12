@@ -72,9 +72,26 @@ class FlyeAssembler:
             genome_size, min_overlap, iterations, threads, meta_mode,
         )
 
+    _FLYE_PATHS = [
+        "/opt/homebrew/Caskroom/miniconda/base/envs/bioinfo/bin/flye",
+        "/opt/homebrew/Caskroom/miniconda/base/bin/flye",
+        "/opt/miniconda3/envs/bioinfo/bin/flye",
+    ]
+
     def _check_flye_installed(self) -> bool:
-        """Check if Flye is available in PATH."""
-        return shutil.which("flye") is not None
+        """Check if Flye is available in PATH or known conda env locations."""
+        if shutil.which("flye"):
+            return True
+        return any(Path(p).exists() for p in self._FLYE_PATHS)
+
+    def _flye_binary(self) -> str:
+        found = shutil.which("flye")
+        if found:
+            return found
+        for p in self._FLYE_PATHS:
+            if Path(p).exists():
+                return p
+        return "flye"
 
     def _filter_short_reads(
         self,
@@ -92,7 +109,10 @@ class FlyeAssembler:
         with open(output_fasta, "w", encoding="utf-8") as out_fh:
             for record in parse_fasta(input_fasta):
                 if record.length >= self.min_read_length:
-                    out_fh.write(f">{record.id} {record.description}\n")
+                    # Strip leading '@' — badread generates FASTQ-style headers that
+                    # parse_fasta preserves, but Flye rejects '@' anywhere in headers
+                    clean_id = record.id.lstrip("@")
+                    out_fh.write(f">{clean_id} {record.description}\n")
                     out_fh.write(f"{record.sequence}\n")
                     retained += 1
 
@@ -132,7 +152,9 @@ class FlyeAssembler:
             logger.error(error_msg)
             return AssemblyResult(success=False, error_message=error_msg)
 
-        # Create output directory
+        # Create output directory (wipe stale runs to avoid resume conflicts)
+        if output_dir.exists():
+            shutil.rmtree(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
 
         # Filter short reads
@@ -146,7 +168,7 @@ class FlyeAssembler:
 
         # Build Flye command
         cmd = [
-            "flye",
+            self._flye_binary(),
             "--nano-raw", str(filtered_fasta),
             "--out-dir", str(output_dir),
             "--genome-size", self.genome_size,

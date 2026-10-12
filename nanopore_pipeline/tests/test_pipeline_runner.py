@@ -10,6 +10,7 @@ from nanopore_pipeline.models.database import (
     init_db, get_session_factory,
     Sample, VirulenceFactorEntry, AMREntry, AlignmentHit,
 )
+from nanopore_pipeline.pipeline.config import PipelineConfig, Stage
 from nanopore_pipeline.pipeline_runner import PipelineRunner
 
 
@@ -77,12 +78,12 @@ class TestPipelineRunnerStats:
     def test_run_computes_stats(self, db_url: str, sample_fasta: Path):
         """Pipeline computes FASTA stats even when alignment is skipped."""
         runner = PipelineRunner(db_url)
-        result = runner.run(
+        result = runner.run(PipelineConfig(
             sample_name="stats_test",
             fasta_path=sample_fasta,
-            skip_vf=True,
-            skip_amr=True,
-        )
+            align_virulence=False,
+            align_resistance=False,
+        ))
         assert result.fasta_stats.total_reads == 3
         assert result.fasta_stats.total_bases > 0
         assert result.fasta_stats.n50 > 0
@@ -90,12 +91,12 @@ class TestPipelineRunnerStats:
 
     def test_run_registers_sample(self, db_url: str, sample_fasta: Path):
         runner = PipelineRunner(db_url)
-        result = runner.run(
+        result = runner.run(PipelineConfig(
             sample_name="register_test",
             fasta_path=sample_fasta,
-            skip_vf=True,
-            skip_amr=True,
-        )
+            align_virulence=False,
+            align_resistance=False,
+        ))
         assert result.sample_id > 0
         sample = runner.db.get_sample("register_test")
         assert sample is not None
@@ -104,19 +105,92 @@ class TestPipelineRunnerStats:
     def test_run_file_not_found(self, db_url: str):
         runner = PipelineRunner(db_url)
         with pytest.raises(FileNotFoundError):
-            runner.run("bad", Path("/nonexistent/file.nucleotide_fasta_protein_homolog_model.fasta"), skip_vf=True, skip_amr=True)
+            runner.run(PipelineConfig(
+                sample_name="bad",
+                fasta_path=Path("/nonexistent/file.fasta"),
+                align_virulence=False,
+                align_resistance=False,
+            ))
+
+
+class TestPipelineStopAfter:
+    """stop_after lets the caller run only the front of the chain."""
+
+    def test_stop_after_read_stats_skips_registration(self, db_url: str, sample_fasta: Path):
+        runner = PipelineRunner(db_url)
+        result = runner.run(PipelineConfig(
+            sample_name="qc_only",
+            fasta_path=sample_fasta,
+            stop_after=Stage.READ_STATS,
+        ))
+        assert result.fasta_stats.total_reads == 3
+        assert result.stopped_after == "READ_STATS"
+        # Nothing after stage 1 ran: no DB row, no report.
+        assert result.sample_id == 0
+        assert runner.db.get_sample("qc_only") is None
+        assert result.report_path is None
+
+    def test_stop_after_alignment_produces_no_report(self, db_url: str, sample_fasta: Path):
+        runner = PipelineRunner(db_url)
+        result = runner.run(PipelineConfig(
+            sample_name="align_only",
+            fasta_path=sample_fasta,
+            stop_after=Stage.ALIGNMENT,
+            align_virulence=False,
+            align_resistance=False,
+        ))
+        # Registration ran (stage 3 <= ALIGNMENT), classification/report did not.
+        assert result.sample_id > 0
+        assert result.profiles == []
+        assert result.report_path is None
+        assert result.json_path is None
+
+    def test_invalid_assembler_rejected(self, sample_fasta: Path):
+        with pytest.raises(ValueError):
+            PipelineConfig(sample_name="x", fasta_path=sample_fasta, assembler="megahit")
+
+
+class TestSharedDatabaseHandle:
+    def test_components_share_one_engine(self, db_url: str):
+        """DB-backed components must reuse the runner's single engine."""
+        runner = PipelineRunner(db_url)
+        assert runner.db.database is runner.database
+        assert runner.aligner.database is runner.database
+        assert runner.classifier.database is runner.database
+
+    def test_api_singletons_share_one_engine(self):
+        """The FastAPI server must open one engine, not one per component."""
+        from nanopore_pipeline.api import endpoints
+
+        db = endpoints._get_database()
+        assert endpoints._get_db().database is db
+        assert endpoints._get_aligner().database is db
+        assert endpoints._get_classifier().database is db
+        assert endpoints._get_runner().database is db
 
 
 class TestPipelineRunnerClassification:
     def test_classify_seeded_data(self, seeded_runner: PipelineRunner):
         """Classifier works on pre-seeded alignment hits."""
-        profiles = seeded_runner.classifier.classify_sample(1)
-        assert len(profiles) > 0
-        cats = {p.category for p in profiles}
+        result = seeded_runner.classifier.classify_sample(1)
+        assert len(result.profiles) > 0
+        cats = {p.category for p in result.profiles}
         assert "Adherence" in cats
 
     def test_comparison_seeded(self, seeded_runner: PipelineRunner):
         """Compare pre-seeded sample with itself."""
+        # Comparison reads stored classification results, so the sample must be
+        # classified first. This is required, not incidental: comparing an
+        # unclassified sample now raises rather than returning an empty result that
+        # would read as "no difference found".
+        seeded_runner.classifier.classify_sample(1)
         comparison = seeded_runner.run_comparison("pre_seeded", "pre_seeded")
         assert isinstance(comparison, dict)
-        assert len(comparison) > 0
+        assert comparison["categories"], "comparison must report per-category rows"
+        for row in comparison["categories"]:
+            assert row["log2_fold_change"] == pytest.approx(0.0)
+
+    def test_comparison_refuses_unclassified_sample(self, seeded_runner: PipelineRunner):
+        """An unanalysed sample must not be presented as showing no difference."""
+        with pytest.raises(ValueError, match="no classification results"):
+            seeded_runner.run_comparison("pre_seeded", "pre_seeded")

@@ -72,3 +72,62 @@ class TestFilterHits:
         wrapper = AlignmentWrapper.__new__(AlignmentWrapper)
         filtered = wrapper.filter_hits([], min_identity=70, min_coverage=50)
         assert filtered == []
+
+class TestStoreHitsIsIdempotent:
+    """F31: re-running alignment for a sample must not append a second copy.
+
+    The shipped database had exactly three identical copies of every hit row for
+    five benchmark samples (test1/test3: 915 rows for 305 distinct hits; test4:
+    330 for 110), because ``store_hits`` appended without clearing prior rows
+    for the sample. Every hit count derived from that table was inflated 3x.
+    """
+
+    @staticmethod
+    def _rows() -> list[BlastHitRow]:
+        return [
+            BlastHitRow("read1", "VF001", 95.0, 100, 5, 0, 1, 100, 1, 100, 1e-50, 200.0, 150, 120),
+            BlastHitRow("read2", "VF002", 88.0, 90, 8, 0, 1, 90, 1, 90, 1e-30, 150.0, 120, 100),
+        ]
+
+    @pytest.fixture
+    def wrapper_and_sample(self, tmp_path: Path):
+        from nanopore_pipeline.models.database import Sample, init_db, get_session_factory
+        url = f"sqlite:///{tmp_path / 'hits.db'}"
+        init_db(url)
+        factory = get_session_factory(url)
+        with factory() as session:
+            sample = Sample(sample_name="idem_check")
+            session.add(sample)
+            session.commit()
+            sample_id = sample.id
+        return AlignmentWrapper(url), sample_id, factory
+
+    def test_second_run_replaces_rather_than_appends(self, wrapper_and_sample):
+        from nanopore_pipeline.models.database import AlignmentHit
+        wrapper, sample_id, factory = wrapper_and_sample
+        wrapper.store_hits(self._rows(), sample_id, "VF")
+        wrapper.store_hits(self._rows(), sample_id, "VF")
+        with factory() as session:
+            n = session.query(AlignmentHit).filter_by(sample_id=sample_id).count()
+        assert n == 2, f"re-running alignment duplicated hits: {n} rows for 2 hits"
+
+    def test_replace_is_scoped_to_the_hit_type(self, wrapper_and_sample):
+        """Storing AMR hits must not delete the sample's VF hits."""
+        from nanopore_pipeline.models.database import AlignmentHit
+        wrapper, sample_id, factory = wrapper_and_sample
+        wrapper.store_hits(self._rows(), sample_id, "VF")
+        wrapper.store_hits(self._rows(), sample_id, "AMR")
+        with factory() as session:
+            vf = session.query(AlignmentHit).filter_by(sample_id=sample_id, hit_type="VF").count()
+            amr = session.query(AlignmentHit).filter_by(sample_id=sample_id, hit_type="AMR").count()
+        assert (vf, amr) == (2, 2)
+
+    def test_replace_false_appends(self, wrapper_and_sample):
+        """The append path stays available for deliberate chunked writes."""
+        from nanopore_pipeline.models.database import AlignmentHit
+        wrapper, sample_id, factory = wrapper_and_sample
+        wrapper.store_hits(self._rows(), sample_id, "VF")
+        wrapper.store_hits(self._rows(), sample_id, "VF", replace=False)
+        with factory() as session:
+            n = session.query(AlignmentHit).filter_by(sample_id=sample_id).count()
+        assert n == 4

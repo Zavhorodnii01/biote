@@ -1,13 +1,11 @@
 % ============================================================
-%  Chapter 2 — Methods
+%  Chapter 2 --- Methods
 %  Thesis: Detection of the pathogenicity in the clinical
 %          microbial Nanopore sequencing
 %
 %  HOW TO USE:
 %  - Paste this file into your Overleaf project
 %  - Add \input{methods} in your main.tex after \input{introduction}
-%  - Replace every \cite{TODO_xxx} with the correct BibTeX key
-%  - Fill in [DATE] for VFDB and CARD download dates
 % ============================================================
 
 \chapter{Methods}
@@ -18,37 +16,56 @@
 A modular, seven-step pipeline was implemented in Python~3.11 to process
 Oxford Nanopore long-read sequencing data and assess pathogenic potential
 (Figure~\ref{fig:pipeline_overview}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.72\textwidth]{figures/pipeline_overview.png}
+  \caption[Pipeline overview]{The seven-step processing chain. Step numbers and
+  the class implementing each step correspond to the order declared in
+  \texttt{PipelineRunner.steps}; the diagram was generated from that
+  declaration rather than drawn by hand. Steps 4 and 5 are two instantiations
+  of the same alignment step against different reference databases. The
+  bracketed annotation records the substitution that governs interpretation of
+  all downstream results: when step 2 succeeds, the alignment steps receive
+  assembled contigs in place of the input reads, so detection is bounded by
+  what the assembler recovered (Section~\ref{sec:assembly_first_methods}).}
+  \label{fig:pipeline_overview}
+\end{figure}
 Input consists of one or more FASTA files containing basecalled reads.
 Each step is orchestrated by a central \texttt{PipelineRunner} class;
 results are persisted in an SQLite database (SQLAlchemy ORM) and exposed
-through a REST API built with FastAPI~\cite{TODO_fastapi}.
+through a REST API built with FastAPI~\cite{FastAPI}.
 The pipeline can be invoked programmatically or via HTTP endpoints.
 
 \section{Step 1: Read Quality Assessment}
 
 Before alignment, basic statistics were computed for every input FASTA
 file: total read count, total sequenced bases, mean read length, GC
-content, and N50~\cite{TODO_N50_definition}.
+content, and N50.
 N50 was calculated as the read length at which 50\,\% of all sequenced
 bases are contained in reads of that length or longer, providing a
 standard measure of read-length distribution quality.
-Oxford Nanopore MinION chemistry produces reads with an average raw
-basecalling error rate of approximately 10\,\%~\cite{TODO_nanopore_error_rate};
+Per-base accuracy depends strongly on chemistry and basecaller generation: current
+R10.4 simplex reads exceed 99\% modal accuracy~\cite{ONT_R104}, while
+older chemistries were substantially noisier~\cite{ONT_basecalling}. The simulated
+inputs used here were generated with Badread~\cite{Badread} and their realised error
+profile is reported in Chapter~\ref{ch:results} rather than assumed.;
 this figure was used to calibrate alignment parameters in subsequent
 steps.
 
 \section{Step 1.5: Optional Genome Assembly}
+\label{sec:assembly_first_methods}
 
 For samples that benefit from prior assembly, two assemblers were
 integrated as an optional preprocessing stage:
 
 \begin{itemize}
-    \item \textbf{Flye}~\cite{TODO_flye} — run in metagenome mode
+    \item \textbf{Flye}~\cite{Flye} --- run in metagenome mode
           (\texttt{--meta}) with an estimated genome size of 5\,Mb and
           one polishing iteration (\texttt{--iterations~1}).
           Suitable for metagenomic or single-isolate datasets where a
           consensus assembly improves BLAST sensitivity.
-    \item \textbf{Unicycler}~\cite{TODO_unicycler} — available in
+    \item \textbf{Unicycler}~\cite{Unicycler} --- available in
           \textit{conservative}, \textit{normal}, and \textit{bold} modes
           for hybrid or short-read-assisted assemblies.
 \end{itemize}
@@ -60,27 +77,39 @@ simulated or real Nanopore reads.
 \section{Reference Databases}
 \label{sec:databases}
 
-\subsection{VFDB — Virulence Factor Database}
+\subsection{VFDB --- Virulence Factor Database}
 
-The Virulence Factor Database (VFDB)~\cite{TODO_VFDB} provides a curated
+The Virulence Factor Database (VFDB)~\cite{VFDB} provides a curated
 collection of experimentally validated virulence-associated genes.
-The nucleotide FASTA sequences were downloaded on [DATE] and indexed with
-BLAST+~\cite{TODO_blast_plus}.
-Ten functional categories were retained: Adherence, Motility, Exotoxin,
-Endotoxin, Secretion System, Iron Uptake, Immune Evasion, Biofilm,
-Invasion, and Regulation.
-Categories with insufficient clinical relevance or redundant entries were
-excluded; the exact selection and justification are documented in
-Appendix~A.
+The nucleotide FASTA sequences (\texttt{VFDB\_setA\_nt.fas}, core dataset)
+were indexed with BLAST+~\cite{BLASTplus}. The copy used throughout this work
+carries SHA-256 checksum \texttt{34de04f0b6bd4700\ldots} and contains 4{,}595
+sequences, all of which were loaded into the project database; the file is
+retained in the repository so that every result reported here can be
+regenerated against the identical reference set.
+
+No category filtering is applied. All 15 functional categories present in the
+release are loaded and searched, and VFDB's own category labels are used
+verbatim as the vocabulary for risk weighting (Section~\ref{sec:risk_scoring}).
+The category distribution of the loaded set is dominated by
+\emph{Effector delivery system} (1{,}769 sequences), followed by
+\emph{Immune modulation} (672), \emph{Adherence} (657) and \emph{Motility}
+(612), with \emph{Exotoxin} contributing 236; the remaining ten categories
+account for fewer than 350 sequences in total. Retaining the full release
+rather than a curated subset avoids imposing a clinical-relevance judgement
+that the database itself does not make, and keeps the detected-category
+vocabulary identical to the one VFDB publishes.
 The VFDB snapshot was frozen at the download date and was not updated
 during the study period, ensuring full reproducibility.
 
-\subsection{CARD — Comprehensive Antibiotic Resistance Database}
+\subsection{CARD --- Comprehensive Antibiotic Resistance Database}
 
 The Comprehensive Antibiotic Resistance Database
-(CARD)~\cite{TODO_CARD} contains reference sequences for antimicrobial
+(CARD)~\cite{CARD} contains reference sequences for antimicrobial
 resistance (AMR) genes classified by drug class.
-The nucleotide sequences were downloaded on [DATE] and indexed with
+The protein-homolog-model nucleotide sequences
+(\texttt{nucleotide\_fasta\_protein\_homolog\_model.fasta}, SHA-256
+\texttt{bf0dba09418bd340\ldots}, 6{,}052 sequences, all loaded) were indexed with
 BLAST+.
 Seven drug classes were used for downstream classification:
 Beta-Lactam, Aminoglycoside, Fluoroquinolone, Macrolide, Glycopeptide,
@@ -89,7 +118,7 @@ Sulfonamide, and Efflux Pump.
 \section{Step 2--3: Sequence Alignment}
 
 Virulence and resistance gene detection was performed using nucleotide
-BLAST (\texttt{blastn})~\cite{TODO_blast_plus}.
+BLAST (\texttt{blastn})~\cite{BLASTplus}.
 Two independent alignment runs were executed per sample: one against the
 VFDB index and one against the CARD index.
 All alignment parameters were tuned for Nanopore long reads, which
@@ -124,62 +153,124 @@ categories.
 If no keyword match was found, the hit was tagged as \textit{unclassified}
 and excluded from subsequent risk scoring.
 
-\section{Step 5: TPM Normalisation}
+\section{Step 5: Abundance Normalisation}
+\label{sec:abundance}
 
-To enable quantitative, cross-sample comparison of gene abundance,
-hit counts were converted to Transcripts Per Million
-(TPM)~\cite{TODO_TPM_definition} using the following procedure:
+Hit counts were normalised for gene length and sequencing depth so that
+abundances are comparable across genes and across samples. An earlier version of
+this pipeline reported Transcripts Per Million (TPM); that quantity is defined
+for RNA-seq transcript pools and does not apply to DNA read counts against a
+reference gene set, and the implementation additionally rescaled it within each
+category, which made categories and samples mutually incomparable. It was
+therefore replaced (\texttt{docs/AUDIT\_FINDINGS.md}, F9).
+
+The measure now computed, for gene $i$ with $c_i$ assigned reads and reference
+length $L_i$ bp, in a sample of $R$ reads totalling $B$ bases, is:
 
 \begin{enumerate}
-    \item Reads Per Kilobase (RPK) per gene:
-          \[ \text{RPK}_i = \frac{L_{\text{aln},i}}{L_{\text{gene},i} / 1000} \]
-          where $L_{\text{aln},i}$ is the alignment length and
-          $L_{\text{gene},i}$ is the reference gene length (bp).
-    \item Scaling factor:
-          \[ S = \frac{\sum_i \text{RPK}_i}{10^6} \]
-    \item TPM for gene $i$:
-          \[ \text{TPM}_i = \frac{\text{RPK}_i}{S} \]
+    \item Reads per kilobase of reference gene:
+          \begin{equation}
+            \mathrm{RPK}_i = \frac{c_i}{L_i / 1000}
+          \end{equation}
+    \item Per million sample reads (RPKM), retained for comparison with
+          read-count-based literature:
+          \begin{equation}
+            \mathrm{RPKM}_i = \frac{\mathrm{RPK}_i}{R / 10^{6}}
+          \end{equation}
+    \item Per gigabase sequenced --- the reported measure, because it is
+          insensitive to read-length distribution and therefore comparable
+          between ONT runs of differing read lengths:
+          \begin{equation}
+            \mathrm{RPKGb}_i = \frac{\mathrm{RPK}_i}{B / 10^{9}}
+          \end{equation}
 \end{enumerate}
 
-TPM normalisation corrects for differences in gene length and total
-sequencing depth, making abundance estimates comparable across datasets
-with different coverage levels.
+$R$ and $B$ are sample-level totals from the read-statistics step, not sums over
+hits; normalising by a sum over hits would make the denominator depend on
+detection success. Non-positive $L_i$, $R$ or $B$ raise rather than silently
+yielding zero or infinite abundance.
+
+One constraint on interpretation follows from
+Section~\ref{sec:assembly_first_methods}. When the aligned input is an assembly
+rather than reads, $c_i$ counts contigs, and contig multiplicity is an artefact
+of assembly rather than a measure of abundance. The classifier records the input
+kind alongside each result and marks abundance as interpretable only for
+read-derived inputs; for assembly-derived inputs the gene call stands but its
+abundance figures do not.
 
 \section{Step 6: Risk Scoring}
+\label{sec:risk_scoring}
 
-A rule-based risk classifier assigned each sample to one of four risk
-levels — \textit{Critical}, \textit{High}, \textit{Medium}, or
-\textit{Low} — based on the combination of detected functional categories:
+Risk is scored additively, not by categorical tiers. Each detected VFDB
+category contributes a fixed weight once, irrespective of how many genes support
+it beyond the minimum of one; resistance contributes three further terms. The
+resulting sum is clamped to $[0, 100]$ and mapped onto a band.
 
-\begin{itemize}
-    \item \textbf{Critical-tier categories}: Exotoxin, Secretion System,
-          Beta-Lactam Resistance.
-    \item \textbf{High-tier categories}: Adherence, Invasion, Endotoxin,
-          Iron Uptake, Aminoglycoside Resistance, Fluoroquinolone
-          Resistance.
-    \item If $\geq$~2 critical-tier categories were detected $\Rightarrow$
-          \textbf{Critical}.
-    \item If exactly 1 critical-tier category was detected $\Rightarrow$
-          \textbf{High}.
-    \item Otherwise, risk was \textbf{Medium} if $\geq$~1 high-tier
-          category was present, or \textbf{Low} if no notable categories
-          were found.
-\end{itemize}
+\paragraph{Virulence term.} Every category supported by at least
+\texttt{MIN\_GENES\_PER\_CATEGORY} $=1$ distinct gene contributes its weight,
+keyed on VFDB's own label. \emph{Unclassified} is excluded. The weights are
 
-The thresholds were selected based on clinical literature regarding
-multi-drug-resistant and toxin-producing organisms~\cite{TODO_AMR_global}.
+\begin{center}
+\begin{tabular}{lc@{\hskip 2em}lc}
+\toprule
+Category & Weight & Category & Weight \\
+\midrule
+Exotoxin                  & 25 & Exoenzyme                    & 5 \\
+Effector delivery system  & 20 & Motility                     & 5 \\
+Invasion                  & 15 & Biofilm                      & 5 \\
+Adherence                 & 10 & Nutritional/Metabolic factor & 5 \\
+Immune modulation         & 10 & Regulation                   & 5 \\
+Stress survival           & 10 & Others (and 3 further)       & 5 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Summing every weight gives a virulence maximum of 130.
+
+\paragraph{Resistance terms.} Three increments apply: $+10$ if determinants for
+at least one drug class are detected, a further $+10$ if at least three distinct
+classes are present (a multidrug pattern), and $+15$ if any detected gene asserts
+resistance to a last-line agent --- carbapenem, glycopeptide, oxazolidinone,
+polymyxin or lipopeptide. The last-line test is applied to \emph{every} drug-class
+label a gene asserts rather than to its rolled-up primary label, because a
+carbapenemase such as NDM-1 generalises to ``beta-lactam antibiotic'' and would
+otherwise escape precisely the term intended to catch it. The resistance maximum
+is therefore 35, and the attainable total is 165.
+
+\paragraph{Banding.} The clamped score maps onto bands at
+$\geq$~70 \textit{Critical}, $\geq$~50 \textit{High}, $\geq$~25 \textit{Medium},
+otherwise \textit{Low}.
+
+\paragraph{Saturation.} Because the attainable sum (165) exceeds the scale
+maximum (100), any sample detecting the high-weight categories reaches the
+ceiling. The classifier therefore retains the pre-clamp sum, publishes it as
+\texttt{risk\_score\_unclamped} alongside a boolean
+\texttt{risk\_score\_saturated}, and attaches a caveat stating the unclamped
+value. A saturated verdict is a floor rather than a ranking: two samples
+reporting \textit{Critical}~/~100 were not scored equally, and this is surfaced
+in both the API response and the user interface.
+
+The band boundaries and the category weights that feed them are
+expert-assigned, informed by the relative severity of virulence mechanisms and by
+the emphasis placed on last-line agents in priority-pathogen
+frameworks~\cite{WHO_infectious_disease,AMR_global}. They have \emph{not} been
+fitted to, or validated against, labelled clinical outcomes: no such dataset is
+distributed with this project. The banded output is therefore a triage aid rather
+than a calibrated probability, and the score additionally saturates for
+well-covered genomes (Chapter~\ref{ch:results}).
 
 \section{Step 7: Report Generation}
 
 Analytical results were serialised in two formats:
 
 \begin{enumerate}
-    \item \textbf{JSON} — machine-readable export of all statistics,
+    \item \textbf{JSON} --- machine-readable export of all statistics,
           hit tables, TPM values, and risk classification.
-    \item \textbf{Interactive HTML} — a self-contained report generated
-          with Plotly~\cite{TODO_plotly} containing: read-length
+    \item \textbf{Interactive HTML} --- a self-contained report generated
+          with Plotly~\cite{Plotly} containing: read-length
           distribution histogram, per-category virulence and resistance
-          bar charts, TPM heatmap, and a summary risk badge.
+          bar charts, per-category abundance charts (reads per kb per Gb),
+          and a summary risk badge.
 \end{enumerate}
 
 Reports are stored in the \texttt{data/results/} directory and are
@@ -193,19 +284,22 @@ of input quality and complexity (Table~\ref{tab:test_datasets}).
 
 \begin{table}[ht]
 \centering
-\caption{Summary of test datasets used for pipeline evaluation.}
+\small
+\caption{Test datasets as verified rather than as named. Sources were checked
+against the ENA Portal API and NCBI records; two filenames proved misleading and
+are flagged. Read and base counts are as measured by the read-statistics step.}
 \label{tab:test_datasets}
-\begin{tabular}{clllll}
+\begin{tabular}{@{}clp{2.05cm}p{2.35cm}rrp{2.6cm}@{}}
 \hline
 \textbf{ID} & \textbf{Organism} & \textbf{Source} & \textbf{Accession}
-            & \textbf{word\_size} & \textbf{Notes} \\
+            & \textbf{Reads} & \textbf{Mbp} & \textbf{Notes} \\
 \hline
-T1 & \textit{E.~coli} O157:H7  & NCBI RefSeq       & NC\_002655   & 11 & Perfect reference; no assembly \\
-T2 & \textit{E.~coli} O157:H7  & Simulated Nanopore & ---          & 7  & $\sim$10\,\% error, derived from T1 \\
-T3 & \textit{E.~coli} O157:H7  & SRA (real Nanopore) & DRR198813  & 7  & Clinical-grade long reads \\
-T4 & \textit{S.~aureus} MRSA252 & NCBI RefSeq       & NC\_002952   & 11 & GFF3 ground truth; benchmark \\
-T5 & \textit{S.~aureus} MRSA    & SRA (real Nanopore) & ---         & 7  & Single-strain MRSA isolate \\
-T6 & Mixed flora                & SRA (real Nanopore) & ---         & 7  & Hospital metagenome; no ground truth \\
+T1 & \textit{E.~coli} O157:H7 & NCBI GenBank & BA000007.3, AB011548.2, AB011549.2 & 3 & 5.6 & Reference sequence, not reads \\
+T2 & \textit{E.~coli} O157:H7 & Simulated (Badread) & --- & 8{,}201 & 65.5 & Badread simulation from T1 \\
+T3 & \textit{E.~coli} O157:H7 & Simulated (Badread) & --- & 16{,}685 & 167.8 & Badread simulation from T1; filename says SRA \\
+T4 & \textit{S.~aureus} MRSA252 & NCBI RefSeq & NC\_002952.2 & 1 & 2.9 & GFF3 ground truth; recall benchmark \\
+T5 & \textit{S.~aureus} & ENA & ERR16664341 & 5{,}000 & 5.8 & Real ONT reads, GridION \\
+T6 & \textit{S.~aureus} $+$ \textit{E.~coli} & ENA & ERR16664341, DRR198813 & 5{,}000 & 26.0 & Locally built 50/50 mixture; not a metagenome \\
 \hline
 \end{tabular}
 \end{table}
@@ -245,7 +339,8 @@ The evaluation proceeded as follows:
           where detected$_c$ is the number of expected genes in category $c$
           that were found by the pipeline, and expected$_c$ is the total
           number of such genes in the annotation.
-    \item Undetected genes were further classified into three failure modes:
+    \item Undetected genes were further classified into three failure modes,
+namely:
           \textit{category\_not\_detected} (no hit in that category),
           \textit{name\_mismatch} (hit present but keyword did not match),
           and \textit{partial\_detection} (hit below coverage or identity
@@ -260,10 +355,10 @@ coverage.
 
 All code is written in Python~3.11 and is available in the project
 repository.
-Core dependencies include BLAST+~\cite{TODO_blast_plus},
-Flye~\cite{TODO_flye}, Unicycler~\cite{TODO_unicycler},
-SQLAlchemy, FastAPI~\cite{TODO_fastapi}, and
-Plotly~\cite{TODO_plotly}.
+Core dependencies include BLAST+~\cite{BLASTplus},
+Flye~\cite{Flye}, Unicycler~\cite{Unicycler},
+SQLAlchemy, FastAPI~\cite{FastAPI}, and
+Plotly~\cite{Plotly}.
 A \texttt{requirements.txt} file pins exact package versions.
 The VFDB and CARD databases were frozen at their respective download dates
 (see Section~\ref{sec:databases}) to ensure that any re-run of the pipeline

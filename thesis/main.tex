@@ -1,5 +1,5 @@
 % ============================================================
-%  MAIN DOCUMENT — Diploma Thesis
+%  MAIN DOCUMENT --- Diploma Thesis
 %  Title (EN): Detection of the pathogenicity in the clinical
 %              microbial Nanopore sequencing
 %  Title (PL): Wykrywanie patogenności w sekwencjonowaniu
@@ -44,6 +44,8 @@
 ]{hyperref}
 
 % ── Tables ────────────────────────────────────────────────
+\usepackage{longtable}
+\usepackage{amsmath}          % equation environments (Methods Step 5)
 \usepackage{booktabs}
 
 % ── Graphics ──────────────────────────────────────────────
@@ -137,12 +139,15 @@ remote homolog detection.
 virulence factors, antibiotic resistance, VFDB, CARD, DIAMOND, BLAST, TPM
 normalisation, clinical bioinformatics.
 
+\input{abbreviations}
+
 % ── Table of contents ─────────────────────────────────────
 \tableofcontents
 
 % ── Chapters ──────────────────────────────────────────────
 \input{introduction}
 \input{methods}
+\input{implementation}
 \input{results}
 \input{discussion}
 \input{conclusion}

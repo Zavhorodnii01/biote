@@ -1,11 +1,18 @@
 """
 GFF3 Ground Truth Parser
 =========================
-Parses a GFF3 annotation file (from NCBI RefSeq) to extract known gene names
-and match them against VFDB/CARD category keyword lists.
+Parses a GFF3 annotation file (from NCBI RefSeq) to extract annotated gene names
+and match them, by exact name agreement, against the gene names VFDB and CARD
+actually publish.
 
-Used in Test 4 (real reference genome) to build a ground-truth gene set so the
+Used on the reference-genome samples to build a ground-truth gene set so the
 pipeline can report "found X / Y annotated genes" per category.
+
+The expected set this builds is the denominator of every recall figure the project
+reports, so it is deliberately conservative: only genes the annotation names, and
+only exact matches after normalisation. See `match_to_categories` and F30 for the
+measurement behind that choice — the previous substring rule made 93% of the
+expected set noise.
 """
 
 from __future__ import annotations
@@ -14,6 +21,7 @@ import re
 from pathlib import Path
 from typing import Optional
 
+from nanopore_pipeline.classifier.ground_truth_evaluator import normalise_gene_name
 from nanopore_pipeline.utils.logging_config import setup_logging
 
 logger = setup_logging("utils.gff_parser")
@@ -106,23 +114,50 @@ class GFFGroundTruth:
         genes: list[dict],
         categories: dict[str, list[str]],
     ) -> dict[str, list[str]]:
+        """Map annotated genes to categories by exact name agreement.
+
+        Returns ``{category: [annotation gene names]}`` — the *denominator* of any
+        recall figure, so a name admitted here that is not really the category's gene
+        inflates the expected set and depresses recall for a reason that has nothing
+        to do with the pipeline's sensitivity.
+
+        Matching is exact on the annotation's own ``gene_name``, after the same
+        normalisation the evaluator applies to the detected side, so both sides of the
+        comparison are normalised identically. Two rules follow from that:
+
+        * **Product free-text is not searched.** It is prose, not nomenclature.
+        * **No substring matching.** This is F30, the ground-truth-side twin of F27.
+          The previous implementation tested ``keyword in gene_name + " " + product``,
+          which admitted a reference gene name wherever it appeared as a substring of
+          any annotation word. Measured on ``mrsa_reference.gff`` (5,580 records,
+          4,567 named genes) against the loaded VFDB/CARD names: 202 exact matches
+          versus 2,533 substring-only matches, so **93% of the expected set was
+          noise** — the adhesin ``ace`` matched every ``n-acetyltransferase``, ``tox``
+          matched ``antitoxin`` (opposite meaning), ``slo`` matched
+          ``na-translocating``. That claimed 36% of the entire S. aureus genome as
+          expected virulence factors, which is not biologically possible, and pushed
+          measured recall from 53.4% to 2.4% (measured 2026-08-18).
+
+        A gene the annotation records only as free text, with no ``gene``/``Name``/
+        ``locus_tag``, cannot be matched by name and is therefore absent from the
+        expected set rather than counted as a miss: an unnamed feature is not
+        evidence that a determinant is present.
         """
-        For each category, find which genes match any of the category keywords.
-        Returns {category: [matched_gene_names]}.
-        """
+        by_name: dict[str, str] = {}
+        for gene in genes:
+            name = gene["gene_name"]
+            if name:
+                by_name.setdefault(normalise_gene_name(name), name)
+
         result: dict[str, list[str]] = {}
         for category, keywords in categories.items():
             matched: list[str] = []
             seen: set[str] = set()
-            for gene in genes:
-                searchable = gene["gene_name"] + " " + gene["product"]
-                for kw in keywords:
-                    if kw.lower() in searchable:
-                        label = gene["gene_name"] or gene["product"][:30]
-                        if label and label not in seen:
-                            matched.append(label)
-                            seen.add(label)
-                        break
+            for kw in keywords:
+                annotated = by_name.get(normalise_gene_name(kw))
+                if annotated and annotated not in seen:
+                    matched.append(annotated)
+                    seen.add(annotated)
             if matched:
                 result[category] = matched
         return result

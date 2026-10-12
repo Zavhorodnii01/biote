@@ -1,150 +1,256 @@
 % ============================================================
-%  Chapter 3 — Results
+%  Chapter 3 --- Results
 %  Thesis: Detection of the pathogenicity in the clinical
 %          microbial Nanopore sequencing
 %
-%  HOW TO USE:
-%  - Paste this file into your Overleaf project
-%  - Add \input{results} in your main.tex after \input{methods}
-%  - Replace every TODO comment with the real content
-%  - Fill in the numeric cells of Table~\ref{tab:t4_recall}
+%  Every number in this chapter was generated from
+%  data/nanopore_pipeline.db by the pipeline itself. Provenance for
+%  each input is in docs/DATA_PROVENANCE.md; defects found while
+%  producing these results are logged in docs/AUDIT_FINDINGS.md
+%  (F30-F36). Do not edit numbers here by hand.
 % ============================================================
 
 \chapter{Results}
 \label{ch:results}
 
-\section{Overview of Benchmark Samples}
+\section{Benchmark Inputs and What Each Can Support}
 
-Five benchmark inputs were used to evaluate the pipeline across a range of
-sequence quality conditions.
-Test~1 (T1) consisted of perfect reference DNA sequences extracted directly from
-the VFDB and CARD databases, providing an upper-bound estimate of pipeline
-sensitivity in the absence of sequencing error.
-Test~2 (T2) used reads simulated with an Oxford Nanopore error model
-(\textasciitilde10\% substitution and indel rate), enabling a controlled
-assessment of how sequencing noise degrades alignment performance
-\cite{TODO_badread_simulator}.
-Test~3 (T3) comprised real SRA Nanopore reads from a clinical
-\textit{Escherichia coli} O157:H7 isolate, representing authentic long-read
-data with natural base-calling errors and biological variation.
-Test~4 (T4) used an MRSA RefSeq assembly with an accompanying GFF3 annotation,
-which allowed quantitative recall to be calculated against known gene
-coordinates — the only benchmark subset for which a ground truth was available.
-Test~5 (T5) applied the same MRSA genome in a Nanopore-basecalled assembly
-form, enabling a direct comparison of T4 and T5 to isolate the impact of
-sequencing errors on an assembled genome.
+Six inputs were processed. Their provenance was verified against the ENA
+Portal API and NCBI records rather than assumed from filenames, and this
+verification changed what two of them can be used to claim
+(Section~\ref{sec:limits}).
 
-\section{Virulence and Resistance Category Detection}
+\begin{description}
+  \item[T1 --- \textit{E.~coli} O157:H7 reference.] GenBank
+    \texttt{BA000007.3} (chromosome) with plasmids \texttt{AB011548.2} and
+    \texttt{AB011549.2}. Error-free sequence, not reads. Establishes the
+    detection ceiling for this organism against the reference databases.
+  \item[T2 --- simulated ONT reads.] Badread~\cite{Badread} simulation from the
+    T1 reference; 81.9\% of records error-free.
+  \item[T3 --- second Badread simulation.] The filename
+    (\texttt{...real\_sra.fasta}) notwithstanding, this input contains \emph{no}
+    experimental data: every record carries Badread provenance headers derived
+    from the same T1 reference. It is a deeper simulation, not real reads.
+  \item[T4 --- MRSA reference.] RefSeq \texttt{NC\_002952.2}
+    (\textit{S.~aureus} MRSA252, 2{,}902{,}619\,bp) with its NCBI
+    \texttt{annotwriter} GFF3. This is the only input in the project with a
+    ground-truth annotation, and therefore the only one supporting a recall
+    measurement.
+  \item[T5 --- real MRSA ONT reads.] A 5{,}000-read subset of ENA run
+    \texttt{ERR16664341} (\textit{S.~aureus}, GridION, study
+    \texttt{PRJEB108014}). 5{,}771{,}498\,bp over a 2{,}902{,}619\,bp genome
+    $=$ \textbf{1.99$\times$ coverage}.
+  \item[T6 --- synthetic two-organism mixture.] 2{,}500 reads from
+    \texttt{ERR16664341} plus 2{,}500 from \texttt{DRR198813}
+    (\textit{E.~coli} O157:H7, MinION, study \texttt{PRJDB9013}). Both source
+    runs are experimental; the mixture was constructed locally. It is a
+    two-organism control, not a clinical metagenome.
+\end{description}
 
-\subsection{High-Recall Categories}
+\subsection{The Pipeline Aligns Assemblies, Not Reads}
+\label{sec:assembly_first}
 
-Exotoxin genes, motility-associated factors (flagellar and Type~IV pili
-operons), and Type~III/VI secretion system components were detected
-consistently across all five tests with high recall.
-Among antimicrobial resistance (AMR) categories, beta-lactamase genes and
-efflux pump determinants likewise produced high hit rates in every test
-condition.
-These results are consistent with the known database coverage and the
-relatively large size of the relevant gene families, which provides ample
-alignment anchors even under 10\% Nanopore error \cite{TODO_vfdb_paper,
-TODO_card_paper}.
-
-\subsection{Medium-Recall Categories}
-
-Adherence factors, biofilm-associated genes, iron uptake systems, endotoxin
-biosynthesis loci, and invasion-related determinants showed partial detection.
-Hit rates were generally highest in T1 and declined progressively toward T2,
-T3, and T5, reflecting the cumulative effect of base-calling error and
-biological sequence divergence.
-Within AMR categories, macrolide, glycopeptide, and sulfonamide resistance
-genes exhibited similar intermediate recall, with some samples yielding
-several confirmed hits and others producing few or none depending on the
-specific allele present in the query.
-
-\subsection{Low-Recall Categories}
-
-Three categories showed consistently poor detection across all tests:
-immune evasion factors, aminoglycoside resistance, and fluoroquinolone
-resistance.
-These categories were characterised by reddish (low-value) cells throughout
-the recall heatmap, confirming that their poor performance is systematic
-rather than sample-specific.
-
-\section{Ground Truth Evaluation Against MRSA Annotation (T4)}
-
-Test~4 is the only benchmark for which a quantitative per-category recall
-could be computed by cross-referencing pipeline hits against GFF3 gene
-coordinates.
-The results are summarised in Table~\ref{tab:t4_recall}.
-Categories with high recall in the heatmap (Exotoxin, Motility,
-Secretion System) reproduced this pattern when evaluated against the
-ground truth annotation.
-Categories with low recall in the heatmap (Immune Evasion,
-Aminoglycoside Resistance, Fluoroquinolone Resistance) likewise showed
-low recall in the quantitative evaluation, validating the heatmap-based
-difficulty classification.
-
-Per-gene failures in T4 fell into two types.
-The first type, \textit{category\_not\_detected}, occurred when the pipeline
-produced no hit for a gene family that was annotated in the GFF.
-The second type, \textit{name\_mismatch}, occurred when the pipeline reported
-a hit but the VFDB gene name differed from the GFF annotation label,
-preventing automated matching despite the alignment being biologically
-correct.
+This point governs the interpretation of every figure below. When assembly
+succeeds, the alignment stage receives contigs in place of the reads. Recall is
+therefore bounded by what the assembler recovered: a gene absent from the
+assembly cannot be detected downstream, however sensitive the search.
+Table~\ref{tab:samples} gives the recovery achieved for each input.
 
 \begin{table}[htbp]
   \centering
-  \caption{Per-category recall in T4 (MRSA RefSeq with GFF3 ground truth).
-           Recall is defined as the fraction of GFF-annotated genes in each
-           category for which the pipeline produced at least one hit.
-           Values marked \textbf{---} are not applicable where the MRSA
-           genome carries no annotated genes in that category.}
-  \label{tab:t4_recall}
-  \begin{tabular}{lcc}
+  \caption{Benchmark inputs as processed. Depth is total bases over the
+           reference genome length. Recovery is assembly length over genome
+           length; it is not defined for T6, which mixes two organisms. Hit
+           counts are post-deduplication (see Section~\ref{sec:limits}).}
+  \label{tab:samples}
+  \small
+  \begin{tabular}{lrrrrrrrrr}
     \hline
-    \textbf{Category} & \textbf{Recall (T4)} & \textbf{Difficulty class} \\
+    & \textbf{Reads} & \textbf{Mbp} & \textbf{Depth} & \textbf{Asm.\ Mbp}
+    & \textbf{Recov.\ \%} & \textbf{Ctg} & \textbf{N50} & \textbf{Hits}
+    & \textbf{Genes} \\
     \hline
-    Exotoxin              & \textit{TODO} & Easy   \\
-    Motility              & \textit{TODO} & Easy   \\
-    Secretion System      & \textit{TODO} & Easy   \\
-    Beta-Lactam Resistance & \textit{TODO} & Easy   \\
-    Efflux Pump           & \textit{TODO} & Easy   \\
-    Adherence             & \textit{TODO} & Medium \\
-    Biofilm               & \textit{TODO} & Medium \\
-    Iron Uptake           & \textit{TODO} & Medium \\
-    Endotoxin             & \textit{TODO} & Medium \\
-    Invasion              & \textit{TODO} & Medium \\
-    Macrolide Resistance  & \textit{TODO} & Medium \\
-    Glycopeptide Resistance & \textit{TODO} & Medium \\
-    Sulfonamide Resistance & \textit{TODO} & Medium \\
-    Immune Evasion        & \textit{TODO} & Hard   \\
-    Aminoglycoside Resistance & \textit{TODO} & Hard \\
-    Fluoroquinolone Resistance & \textit{TODO} & Hard \\
+    T1 & 3 & 5.6 & 1.00 & --- & --- & --- & --- & 305 & 289 \\
+    T2 & 8{,}201 & 65.5 & 11.71 & 4.96 & 88.6 & 55 & 109{,}789 & 254 & 240 \\
+    T3 & 16{,}685 & 167.8 & 30.00 & 5.64 & 100.7 & 5 & 3{,}266{,}526 & 305 & 289 \\
+    T4 & 1 & 2.9 & 1.00 & --- & --- & --- & --- & 110 & 105 \\
+    T5 & 5{,}000 & 5.8 & 1.99 & 0.37 & 12.6 & 47 & 10{,}211 & 21 & 8 \\
+    T6 & 5{,}000 & 26.0 & --- & 0.11 & --- & 4 & 65{,}970 & 1 & 1 \\
     \hline
   \end{tabular}
 \end{table}
 
-\section{Impact of Sequencing Error on Hit Detection}
+T5 is the informative case. At 1.99$\times$ coverage its assembly
+recovered 365{,}204\,bp --- 12.6\% of the MRSA genome --- in
+47 contigs. Any recall deficit in T5 is first a statement about depth and
+assembly, and only then about the classifier.
 
-A monotonic decline in total hit counts was observed from T1 (perfect
-reference) through T2 (simulated Nanopore) to T3 and T5 (real Nanopore
-data).
-This gradient demonstrates that even the moderate error rate characteristic
-of Oxford Nanopore sequencing measurably reduces alignment sensitivity for
-divergent gene families.
-The effect was most pronounced for the hard categories, whereas the easy
-categories were largely unaffected, suggesting that well-represented, diverse
-database families tolerate query error more robustly than sparse or highly
-variable families.
+\section{Ground-Truth Recall (T4 and T5)}
+\label{sec:recall}
 
-\section{TPM Normalisation and Risk Classification}
+Recall was computed by matching pipeline detections against the
+131 genes annotated in the T4 GFF3 across 24 categories. Matching
+is exact on normalised gene symbols with a curated alias table; substring
+matching is explicitly rejected, because it silently equates distinct genes.
 
-After alignment, hit abundances were normalised using Transcripts Per Million
-(TPM) to enable comparison across samples of different read depths
-\cite{TODO_TPM_Wagner}.
-Risk classifications (Critical, High, Medium, Low) were assigned based on the
-presence and normalised abundance of genes in predefined high-risk categories.
-Samples with confirmed secretion system and exotoxin hits consistently
-received elevated risk scores, whereas samples with only partial AMR profiles
-received intermediate classifications, reflecting the multi-factor nature of
-the scoring model.
+\begin{table}[htbp]
+  \centering
+  \caption{Per-category ground-truth recall. \textbf{Exp.} is the number of
+           genes annotated in the MRSA GFF3 for that category; T4 is the
+           reference genome, T5 the 1.99$\times$ real-read assembly of the
+           same organism. The failure mode column describes T4.}
+  \label{tab:t4_recall}
+  \small
+  \begin{tabular}{lrrrrrl}
+    \hline
+    \textbf{Category} & \textbf{Exp.} & \textbf{T4} & \textbf{\%}
+    & \textbf{T5} & \textbf{\%} & \textbf{T4 failure mode} \\
+    \hline
+    \multicolumn{7}{l}{\textit{Virulence-factor categories (VFDB)}} \\
+    Immune modulation                      &  26 &  19 &  73.1 &   1 &   3.8 & partial detection \\
+    Nutritional/Metabolic factor           &  26 &  10 &  38.5 &   0 &   0.0 & partial detection \\
+    Effector delivery system               &  18 &   6 &  33.3 &   1 &   5.6 & partial detection \\
+    Adherence                              &  12 &   5 &  41.7 &   0 &   0.0 & partial detection \\
+    Unclassified                           &   9 &   7 &  77.8 &   1 &  11.1 & partial detection \\
+    Exoenzyme                              &   6 &   6 & 100.0 &   0 &   0.0 & all found \\
+    Exotoxin                               &   6 &   6 & 100.0 &   2 &  33.3 & all found \\
+    Stress survival                        &   6 &   1 &  16.7 &   0 &   0.0 & partial detection \\
+    Biofilm                                &   5 &   5 & 100.0 &   0 &   0.0 & all found \\
+    Motility                               &   1 &   0 &   0.0 &   0 &   0.0 & not detected \\
+    Post-translational modification        &   1 &   0 &   0.0 &   0 &   0.0 & not detected \\
+    Regulation                             &   1 &   0 &   0.0 &   0 &   0.0 & not detected \\
+    \hline
+    \multicolumn{7}{l}{\textit{Drug classes (CARD / ARO)}} \\
+    acriflavine                            &   2 &   0 &   0.0 &   0 &   0.0 & not detected \\
+    disinfecting agents and antiseptics    &   2 &   2 & 100.0 &   0 &   0.0 & all found \\
+    Multidrug                              &   1 &   0 &   0.0 &   1 & 100.0 & gene name mismatch \\
+    aminoglycoside antibiotic              &   1 &   0 &   0.0 &   0 &   0.0 & gene name mismatch \\
+    carbapenem                             &   1 &   0 &   0.0 &   0 &   0.0 & not detected \\
+    carbomycin                             &   1 &   0 &   0.0 &   0 &   0.0 & not detected \\
+    ciprofloxacin                          &   1 &   0 &   0.0 &   0 &   0.0 & gene name mismatch \\
+    glycylcycline                          &   1 &   1 & 100.0 &   0 &   0.0 & all found \\
+    linezolid                              &   1 &   0 &   0.0 &   0 &   0.0 & not detected \\
+    penicillin beta-lactam                 &   1 &   1 & 100.0 &   0 &   0.0 & all found \\
+    phosphonic acid antibiotic             &   1 &   0 &   0.0 &   0 &   0.0 & gene name mismatch \\
+    tetracycline                           &   1 &   1 & 100.0 &   0 &   0.0 & all found \\
+    \hline
+    \textbf{Virulence subtotal} & \textbf{117} & \textbf{65} &
+      \textbf{55.6} & \textbf{5} & \textbf{4.3} & \\
+    \textbf{AMR subtotal} & \textbf{14} & \textbf{5} &
+      \textbf{35.7} & \textbf{1} & \textbf{7.1} & \\
+    \textbf{Overall} & \textbf{131} & \textbf{70} &
+      \textbf{53.4} & \textbf{6} & \textbf{4.6} & \\
+    \hline
+  \end{tabular}
+\end{table}
+
+Overall recall was \textbf{53.4\%} (70 of 131 genes)
+for T4 and \textbf{4.6\%} (6 of 131) for T5.
+Figure~\ref{fig:recall} shows the per-category breakdown alongside the
+denominator correction described in Section~\ref{sec:limits}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/recall_f30.png}
+  \caption{Ground-truth recall against the MRSA252 annotation. Panel (a):
+           per-category detection for T4 and T5 across all 24 evaluated
+           categories, banded by gene class; a zero is drawn as a stub at the
+           baseline so that a measured zero is distinguishable from missing
+           data. Panels (b)-(d): the effect of correcting the recall
+           denominator, and the resulting recall for both input types. The
+           12-fold gap between T4 and T5 is consistent with T5's
+           assembly recovering 12.6\% of the genome
+           (Table~\ref{tab:samples}); these data do not isolate assembly
+           incompleteness from classifier error as its cause.}
+  \label{fig:recall}
+\end{figure}
+
+\subsection{Failure Modes}
+
+The evaluator classifies each category's outcome.
+For T4: 7 categories fully recovered, 6 partially,
+7 not detected, and 4 failing only on gene naming.
+For T5: 1, 4, 18 and 1 respectively.
+
+The \texttt{gene\_name\_mismatch} cases are worth separating, because they are
+not detection failures. In T4 these were \textit{msrA} (Multidrug),
+\textit{fosB} (phosphonic acid), \textit{crcB} (aminoglycoside) and
+\textit{norB} (ciprofloxacin): the pipeline aligned the gene, but the GFF3
+symbol and the database symbol differ, so the automated match failed. They
+represent 4 of the 61 T4 misses --- an upper bound of
+3.1\% of the 131 expected genes recoverable by extending the
+alias table, not by improving alignment.
+
+\section{Cross-Sample Comparison}
+
+Detection across the four E.~coli-family inputs does not decline
+monotonically with sequencing realism, contrary to what the input labels
+suggest. T3, at 30.0$\times$, assembled to 5.64\,Mbp in 5
+contigs and produced 305 hits over 289 distinct subjects --- the
+same totals as the error-free T1 reference. T2, at 11.7$\times$,
+assembled to 4.96\,Mbp in 55 contigs and produced fewer:
+254 hits over 240 subjects.
+
+The ordering therefore tracks \emph{assembly contiguity}, not error rate. This
+also removes the basis for an ``error gradient'' reading of these data: T1 and
+T3 are the same genome, and T3 is a simulation rather than the real dataset its
+filename claims (Section~\ref{sec:limits}).
+
+T6 yielded a single hit --- an \textit{mdtK} multidrug efflux determinant
+(\texttt{ARO:3001327}) at 74.5\% identity over
+98.9\% of the reference gene. With 5{,}000 reads divided
+between two organisms, the assembly totalled 114{,}010\,bp, so this is a
+statement about the input, not about metagenomic capability.
+
+\section{Risk Classification}
+
+Risk is scored additively from detected virulence categories and drug classes,
+with each contribution carrying its own stated rationale, and is banded
+Critical~$\geq$~70, High~$\geq$~50, Medium~$\geq$~25, Low~$<$~25.
+
+Five of the six benchmarks scored exactly 100.0 and banded Critical;
+T5 scored 75.0 (Critical) and T6 10.0 (Low). The identical
+maxima are a property of the scale, not a finding: the attainable sum is
+165 (130 from virulence weights, 35 from AMR), clamped to
+100. Any well-covered bacterial genome saturates it, so the score
+\textbf{cannot rank} the saturated samples. The implementation now reports the
+unclamped sum and a saturation flag, and a saturated result states in its own
+caveats that the verdict is a floor rather than a ranking.
+
+The weights are expert-assigned from published virulence-mechanism severity
+ordering and the WHO priority-pathogen emphasis on last-line agents. They have
+\textbf{not} been fitted to or validated against labelled clinical outcomes; no
+such dataset ships with this project. The banded output is consequently a
+triage aid, not a diagnostic.
+
+\section{Limitations of These Results}
+\label{sec:limits}
+
+The following constrain every number above and were established by auditing the
+pipeline and its inputs rather than inferred.
+
+\begin{enumerate}
+  \item \textbf{Recall rests on a single genome.} T4 is the only input with a
+    ground-truth annotation. All recall figures describe one \textit{S.~aureus}
+    isolate and do not generalise across species.
+  \item \textbf{No replicates, so no intervals.} Every sample is $n=1$. No
+    confidence interval is computable from these data, and none is reported.
+  \item \textbf{T3 is not real data.} Its records are Badread output derived
+    from the T1 reference. Any claim requiring an experimental
+    \textit{E.~coli} dataset is unsupported here.
+  \item \textbf{T5 is depth-limited.} At 1.99$\times$, its assembly
+    recovered 12.6\% of the genome. T5 measures the pipeline's
+    behaviour on a shallow run, not its accuracy ceiling.
+  \item \textbf{T6 is not a metagenome.} It has no host or environmental
+    background, no abundance skew and no uncultured taxa.
+  \item \textbf{Hit counts were previously inflated threefold.} Re-running a
+    sample appended rather than replaced its alignment rows, so every raw hit
+    total was three times its true value. The write is now idempotent, the
+    stored rows were repaired, and the counts in Table~\ref{tab:samples} are
+    post-repair. Recall figures were unaffected, being computed over distinct
+    genes.
+  \item \textbf{Detection is homology-based.} Presence of a sequence does not
+    establish that a gene is intact, expressed or clinically active. The CARD
+    protein-homolog model excludes resistance-conferring point mutations, so
+    mutational resistance is not assessed at all.
+\end{enumerate}

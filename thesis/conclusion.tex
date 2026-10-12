@@ -1,5 +1,5 @@
 % ============================================================
-%  Chapter 5 — Conclusion
+%  Chapter 5 --- Conclusion
 %  Thesis: Detection of the pathogenicity in the clinical
 %          microbial Nanopore sequencing
 % ============================================================
@@ -12,7 +12,7 @@ computational pipeline for detecting pathogenicity in clinical microbial samples
 sequenced with Oxford Nanopore Technology. Starting from raw FASTA reads, the
 pipeline performs quality assessment, dual-database alignment against VFDB and CARD,
 TPM-normalised abundance estimation, risk classification, and the generation of
-interactive HTML reports — all within a single automated workflow accessible through
+interactive HTML reports --- all within a single automated workflow accessible through
 a REST API.
 
 A six-condition benchmark was conducted comparing pipeline performance across
@@ -20,8 +20,8 @@ four input categories: perfect reference DNA, simulated Nanopore reads
 ($\approx$10\% per-base error), real SRA Nanopore data (\textit{Escherichia coli}
 O157:H7), and a synthetic metagenomic mixture. The benchmark revealed a consistent
 pattern distinguishing easy from hard detection categories. Genes belonging to
-large, multi-copy systems — such as exotoxin operons, Type III and Type VI secretion
-systems, and iron acquisition loci — were reliably detected even at elevated error
+large, multi-copy systems --- such as exotoxin operons, Type III and Type VI secretion
+systems, and iron acquisition loci --- were reliably detected even at elevated error
 rates, because the sheer length and gene count of these loci provide redundant
 alignment targets. By contrast, certain categories proved systematically difficult.
 Aminoglycoside and fluoroquinolone resistance are frequently encoded not by distinct
@@ -38,8 +38,8 @@ SNP-aware tools such as ResFinder or PointFinder, which explicitly catalogue
 resistance-conferring mutations. In the medium term, adding a gene-calling step
 using Prodigal or Pyrodigal before alignment will improve sensitivity by providing
 clean predicted coding sequences rather than raw long reads as query inputs.
-In the longer term, protein language models — in particular pLM4VF and PLMVF,
-which are fine-tuned on ESM-2 embeddings — offer a promising route to detecting
+In the longer term, protein language models --- in particular pLM4VF and PLMVF,
+which are fine-tuned on ESM-2 embeddings --- offer a promising route to detecting
 remote homologs with low sequence similarity, extending coverage to novel or
 divergent pathogens that evade BLAST-based detection entirely.
 

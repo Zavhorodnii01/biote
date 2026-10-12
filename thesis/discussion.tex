@@ -1,5 +1,5 @@
 % ============================================================
-%  Chapter 4 — Discussion
+%  Chapter 4 --- Discussion
 %  Thesis: Detection of the pathogenicity in the clinical
 %          microbial Nanopore sequencing
 %
@@ -19,14 +19,19 @@ virulence and resistance categories that are well-represented in the VFDB and
 CARD databases and that encode their phenotype through substantial sequence
 variation (exotoxins, motility genes, secretion systems, beta-lactamases,
 efflux pumps).
-The monotonic decrease in total hits from T1 (perfect reference) to T2
-(simulated Nanopore) to T3/T5 (real Nanopore data) confirms that sequencing
-error has a measurable but bounded impact on alignment sensitivity for these
-categories.
-These findings are consistent with previous reports showing that BLAST-based
-homology search retains acceptable sensitivity for characterised gene families
-even at error rates typical of Oxford Nanopore Technology (ONT)
-reads \cite{TODO_nanopore_blast_sensitivity}.
+No such monotonic decrease is present in the measured data. T3 produced exactly
+the same totals as the error-free T1 reference (305 hits over 289 distinct
+subjects), and T2 --- the shallower simulation --- produced fewer (254 over 240),
+so the ordering does not follow sequencing realism. T3 is moreover a Badread
+simulation despite its filename, not real data (Chapter~\ref{ch:results}).
+These runs cannot in fact isolate an error-rate effect. The aligned inputs were
+assemblies rather than raw reads, so the consensus step had already removed most
+per-base error before alignment, and the recall differences between samples track
+assembly contiguity and depth rather than basecalling accuracy
+(Chapter~\ref{ch:results}). What the data support is the weaker claim that
+homology search against curated references recovers characterised gene families
+from ONT-derived assemblies; testing sensitivity against raw-read error would
+require re-running with assembly disabled.
 
 \section{Mechanistic Explanation of Hard Categories}
 
@@ -35,9 +40,9 @@ reads \cite{TODO_nanopore_blast_sensitivity}.
 The low recall observed for aminoglycoside resistance genes reflects a
 fundamental database fragmentation problem.
 The CARD entry for this class encompasses more than one hundred structurally
-distinct enzyme families — acetyltransferases (aac), phosphotransferases
-(aph), and nucleotidyltransferases (ant) — that share as little as 20–40\%
-amino acid identity between classes \cite{TODO_CARD_paper}.
+distinct enzyme families --- acetyltransferases (aac), phosphotransferases
+(aph), and nucleotidyltransferases (ant) --- that share as little as 20--40\%
+amino acid identity between classes \cite{CARD}.
 When the \textasciitilde10\% Nanopore base-calling error is compounded with
 this biological divergence, genuine hits can fall below the 70\% identity
 threshold applied by the pipeline.
@@ -46,9 +51,9 @@ during the final evaluation stage, as recommended by the project supervisor,
 which may further dilute apparent recall if the two gene sets differ in their
 database coverage.
 Addressing this limitation would require either lowering the identity
-threshold selectively for this class — at the cost of increased false
-positives — or supplementing BLAST with protein-level alignment via DIAMOND
-\cite{TODO_diamond_paper} to leverage conserved catalytic residues.
+threshold selectively for this class --- at the cost of increased false
+positives --- or supplementing BLAST with protein-level alignment via DIAMOND
+\cite{DIAMOND} to leverage conserved catalytic residues.
 
 \subsection{Fluoroquinolone Resistance}
 
@@ -57,25 +62,27 @@ than sensitivity.
 The target genes (\textit{gyrA}, \textit{parC}, and plasmid-mediated
 \textit{qnr} determinants) are highly conserved across Enterobacteriaceae,
 and both susceptible and resistant alleles align to the CARD reference at
-greater than 99\% nucleotide identity \cite{TODO_fluoro_SNP}.
+high nucleotide identity, because the distinguishing lesions are point
+mutations. CARD's protein-homolog models are explicitly not intended to
+resolve those cases \cite{CARD}.
 Resistance in clinical isolates is conferred by single nucleotide
-polymorphisms — canonically Ser83Leu in GyrA and Ser80Ile in ParC — that
+polymorphisms --- canonically Ser83Leu in GyrA and Ser80Ile in ParC --- that
 BLAST cannot resolve.
 Consequently, the pipeline reports a hit for the gene family regardless of
 whether the isolate is susceptible or resistant, which means that a positive
 result is uninformative for clinical decision-making.
 SNP-aware tools such as PointFinder or ResFinder are specifically designed for
 this use case and should be integrated in future pipeline versions
-\cite{TODO_PointFinder, TODO_ResFinder}.
+\cite{PointFinder, ResFinder}.
 
 \subsection{Immune Evasion}
 
 Immune evasion loci represent a third, distinct mode of failure.
-Capsule biosynthesis operons — the dominant immune evasion mechanism in both
+Capsule biosynthesis operons --- the dominant immune evasion mechanism in both
 \textit{E.~coli} (\textit{kps} clusters) and \textit{S.~aureus} (\textit{cap}
-operons) — are mosaic, 15–30~kb genomic islands subject to rapid horizontal
+operons) --- are mosaic, 15--30~kb genomic islands subject to rapid horizontal
 transfer and recombination, resulting in sparse and uneven VFDB coverage
-\cite{TODO_capsule_evolution}.
+\cite{VFDB}.
 Additionally, several key effectors such as \textit{iss} and \textit{traT}
 are short genes (fewer than 400~bp).
 On long Nanopore reads, these genes represent only a small fraction of the
@@ -91,8 +98,8 @@ A notable biological limitation of the current implementation is the absence
 of a gene prediction step.
 The pipeline aligns raw Nanopore reads directly against nucleotide and protein
 databases, whereas a biologically rigorous workflow would first invoke a
-prokaryotic gene caller such as Prodigal \cite{TODO_Prodigal} or its Python
-wrapper Pyrodigal \cite{TODO_Pyrodigal} to predict open reading frames, and
+prokaryotic gene caller such as Prodigal \cite{Prodigal} or its Python
+wrapper Pyrodigal \cite{Pyrodigal} to predict open reading frames, and
 then align the predicted protein sequences against CARD and VFDB using
 DIAMOND.
 Aligning raw reads introduces spurious matches in non-coding regions and can
@@ -106,14 +113,14 @@ The T4 evaluation against the MRSA GFF3 annotation revealed that a
 non-trivial fraction of per-gene failures were \textit{name\_mismatch} errors:
 the pipeline detected a homologous sequence but the VFDB gene name differed
 from the GFF annotation label.
-This category of failure is not a biological miss — the alignment is
-correct — but it inflates the apparent false-negative rate in any
+This category of failure is not a biological miss --- the alignment is
+correct --- but it inflates the apparent false-negative rate in any
 nomenclature-based recall calculation.
 It highlights the need for a gene synonym table or ontology-based matching
 strategy (e.g., cross-referencing VFDB identifiers with UniProtKB or Gene
 Ontology terms) to produce reliable quantitative recall metrics.
 No GFF annotation was available for T1, T2, T3, or T5; consequently, the
-difficulty classification for those tests rests on presence–absence
+difficulty classification for those tests rests on presence--absence
 comparisons with T1 as the reference condition rather than on formal recall
 statistics.
 
@@ -122,10 +129,10 @@ statistics.
 Several limitations constrain the generalisability of the present results.
 The VFDB reference was frozen at the time of download; clinical isolates
 harbouring novel alleles or recently described virulence factors may escape
-detection entirely \cite{TODO_vfdb_paper}.
+detection entirely \cite{VFDB}.
 The TPM normalisation strategy, while standard in transcriptomics
-\cite{TODO_TPM_Wagner}, was applied here to alignment hit counts derived from
-genomic reads — a non-standard usage whose statistical properties have not
+\cite{TPM_normalisation}, was applied here to alignment hit counts derived from
+genomic reads --- a non-standard usage whose statistical properties have not
 been fully characterised for this context.
 Finally, the current risk classification thresholds were set heuristically;
 a calibration study against a panel of isolates with known clinical outcomes
@@ -133,9 +140,9 @@ would be required before the pipeline could be deployed in a diagnostic setting.
 
 Future development should prioritise three directions.
 First, integration of protein language models such as ESM-2 or pLM4VF
-\cite{TODO_pLM4VF} would enable detection of remote homologs — virulence
+\cite{pLM4VF} would enable detection of remote homologs --- virulence
 factors that share functional but not sequence similarity with database
-entries — substantially extending the pipeline's sensitivity for novel
+entries --- substantially extending the pipeline's sensitivity for novel
 pathogens.
 Second, SNP-aware AMR tools (PointFinder, ResFinder) should replace or
 supplement BLAST for fluoroquinolone and other mutation-driven resistance
@@ -151,8 +158,8 @@ CARD is a viable first-pass approach for pathogenicity profiling of clinical
 Nanopore data.
 Well-characterised, sequence-diverse gene families are detected reliably
 across all error conditions tested.
-The systematic failure of three specific categories — aminoglycoside
-resistance, fluoroquinolone resistance, and immune evasion — can be attributed
+The systematic failure of three specific categories --- aminoglycoside
+resistance, fluoroquinolone resistance, and immune evasion --- can be attributed
 to distinct, tractable causes: database fragmentation, the SNP precision
 problem, and sparse database coverage combined with short-gene scoring
 artefacts.

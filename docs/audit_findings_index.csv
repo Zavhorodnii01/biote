@@ -1,0 +1,44 @@
+id,severity,title,status,evidence_words
+F1,critical,Two sample files are FASTQ content with a .fasta extension,fixed,112
+F2,critical,"The dataset described as ""real SRA E. coli reads"" is simulated","documented, not fixable in code",100
+F3,high,"The two ""independent"" Nanopore samples share 50% of their reads","documented, not fixable in code",90
+F4,unspec,Accession metadata verified against ENA (retrieved 2026-08-09),informational,103
+F5,critical,Keyword-based drug-class assignment is close to random,fixed,115
+F6,high,Reference header parsing fails; gene_name holds the entire header,fixed,60
+F7,unspec,The reference databases carry official structured identifiers that are being dis,informational,151
+F8,unspec,The Antibiotic Resistance Ontology is available and covers CARD,informational,82
+F9,high,TPM is misapplied,fixed,72
+F10,high,One-best-hit-per-query destroys gene detection on assembled input,fixed,102
+F11,unspec,Environment,informational,75
+F12,high,"Risk tiers are driven by an invented vocabulary, and become inoperative once ann",fixed,287
+F13,medium,Category coverage statistics were computed over query coverage,fixed,117
+F14,high,`-max_target_seqs 5` caps genome-scale queries at five reference genes,fixed,106
+F15,medium,The ARO release under-specifies drug classes for some efflux pumps,open,347
+F16,high,"Reference BLAST indexes were never built, and the CARD index path was wrong",fixed,302
+F17,medium,"A negative sample was reported as a missing result, crashing the pipeline",fixed,173
+F18,critical,"Alignment hits do not join to the reference tables, so nearly all detections are",fixed,532
+F19,unspec,The frontend had no backend: `/api` contract surface was never implemented,fixed,451
+F20,high,`min_identity` / `min_coverage` were accepted by the API and silently discarded,fixed,172
+F21,medium,`source_format` and `mean_quality` were declared but never populated,fixed,248
+F22,unspec,The static frontend mount shadowed every API route,fixed,148
+F23,high,GC content silently changed from percent to fraction during the F21 migration,fixed,243
+F24,high,`json.loads` on a JSON column silently emptied every drug-class list,fixed,348
+F25,high,"Abundance normalisation was reported for assembled input, where it is meaningles",fixed,632
+F26,medium,Chart tests could not run: no `ResizeObserver` in jsdom,fixed,147
+F27,high,"Recall was computed with unbounded substring matching, so reported recall counte",fixed,993
+F28,high,The comparison UI plotted fold changes the backend had already declared non-quan,fixed,646
+F29,low,Audit-hygiene defects found by re-checking my own claims,fixed,40
+F30,high,Ground-truth denominator built by unbounded substring matching,fixed,586
+F31,high,alignment hits were stored three times per sample (severity: high),fixed,361
+F32,high,a benchmark sample named `real_sra` contains simulated reads (severity: high),fixed,380
+F33,medium,a risk-band test asserted a vocabulary the model cannot produce (severity: mediu,fixed,173
+F34,medium,"the risk score saturates, making 5 of 6 benchmark samples indistinguishable (sev",partially fixed — the ceiling is n,474
+F35,high,"the pipeline aligns assemblies, not reads, and this governs every recall figure ","documented — a design fact, not a ",523
+F36,medium,Methods names the wrong E. coli accession (severity: medium),fixed,203
+F37,unspec,37 of the thesis's 41 citation keys were unresolvable placeholders (resolved),fixed,656
+F38,unspec,"the classification endpoint had no response model, and its TypeScript mirror had",fixed,657
+F39,medium,two undeclared API surfaces coexist and disagree on the shape of the same resour,"documented, not removed",299
+F40,high,em dashes were silently dropped from the compiled PDF,fixed,232
+F41,medium,"the largest frontend component had no test, and coverage proved it",fixed,341
+F42,low,"review findings against my own earlier work, checked and closed",fixed,342
+F43,low,repository hygiene: build artifacts untracked and two zero-byte path-bug leftove,fixed,278

@@ -1,0 +1,59 @@
+% =====================================================================
+%  Abbreviations --- every entry below is an acronym that actually occurs
+%  in the prose of this thesis (verified by scanning the chapter sources).
+% =====================================================================
+\chapter*{Abbreviations and Terminology}
+\addcontentsline{toc}{chapter}{Abbreviations and Terminology}
+\label{ch:abbreviations}
+
+\noindent
+\begin{longtable}{@{}p{2.6cm}p{11.4cm}@{}}
+    \textbf{AMR} & Antimicrobial resistance \\
+    \textbf{API} & Application programming interface \\
+    \textbf{ARO} & Antibiotic Resistance Ontology, the controlled vocabulary published with CARD \\
+    \textbf{BLAST+} & Basic Local Alignment Search Tool, current command-line suite \\
+    \textbf{CARD} & Comprehensive Antibiotic Resistance Database \\
+    \textbf{CDS} & Coding sequence \\
+    \textbf{DIAMOND} & Accelerated protein aligner, an alternative to BLASTX \\
+    \textbf{DNA} & Deoxyribonucleic acid \\
+    \textbf{ENA} & European Nucleotide Archive \\
+    \textbf{FASTA} & Text format for nucleotide or protein sequences, without quality scores \\
+    \textbf{FASTQ} & Text format for sequencing reads, carrying per-base quality scores \\
+    \textbf{GC content} & Proportion of guanine and cytosine bases in a sequence \\
+    \textbf{GFF} & General Feature Format, used here for reference gene annotation \\
+    \textbf{HTML} & HyperText Markup Language \\
+    \textbf{HTTP} & HyperText Transfer Protocol \\
+    \textbf{JSON} & JavaScript Object Notation \\
+    \textbf{MRSA} & Methicillin-resistant \textit{Staphylococcus aureus} \\
+    \textbf{N50} & Contig length such that half the assembly is contained in contigs of at least that length \\
+    \textbf{NCBI} & National Center for Biotechnology Information \\
+    \textbf{NDM-1} & New Delhi metallo-$\beta$-lactamase 1, a carbapenemase \\
+    \textbf{NGS} & Next-generation sequencing \\
+    \textbf{ONT} & Oxford Nanopore Technologies \\
+    \textbf{ORM} & Object-relational mapper \\
+    \textbf{REST} & Representational State Transfer, an HTTP API convention \\
+    \textbf{RNA} & Ribonucleic acid \\
+    \textbf{RPK} & Reads per kilobase; read count divided by reference gene length in kilobases \\
+    \textbf{RPKM} & Reads per kilobase per million mapped reads \\
+    \textbf{SHA-256} & Secure Hash Algorithm, 256-bit; used here to pin reference-database versions \\
+    \textbf{SNP} & Single-nucleotide polymorphism \\
+    \textbf{SRA} & Sequence Read Archive \\
+    \textbf{TPM} & Transcripts per million; see Section~\ref{sec:abundance} for why this project reports reads per kilobase per gigabase instead \\
+    \textbf{VFDB} & Virulence Factor Database \\
+    \textbf{WHO} & World Health Organization \\
+\end{longtable}
+
+\vspace{0.6em}
+\noindent Two terms are used in a specific sense throughout and are defined here
+rather than in a glossary:
+
+\begin{description}
+    \item[Gene call] A distinct reference gene judged present in a sample, after
+          alignments have been filtered by identity and by coverage of the
+          \emph{reference gene} (not of the query) and after overlapping
+          alignments at the same locus have been collapsed. A gene call is not an
+          alignment: one gene call may be supported by many alignments.
+    \item[Saturated score] A risk score whose additive contributions summed above
+          the scale maximum of 100 before clamping. A saturated score is a lower
+          bound, and two saturated samples cannot be ranked against each other.
+\end{description}

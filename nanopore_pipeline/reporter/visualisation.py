@@ -3,7 +3,8 @@ Module 4 -- Comparative Reporter / Visualisation Suite
 Generates publication-quality charts for pathogenicity profiles:
   - Category bar charts (VF / AMR distribution)
   - Comparative heatmaps (sample vs. sample)
-  - TPM fold-change plots
+  - Fold-change plots on ``reads_per_kb_per_gb``, the length- and depth-normalised
+    measure that replaced TPM (docs/AUDIT_FINDINGS.md F9)
   - Risk-level summary dashboards
 Uses Plotly for interactive charts and Matplotlib/Seaborn for static exports.
 """
@@ -24,12 +25,21 @@ from nanopore_pipeline.utils.logging_config import setup_logging
 
 logger = setup_logging("reporter.visualisation")
 
+# Sample-level risk bands, matching risk_model.band_for_score. The previous palette
+# keyed on "Critical"/"High"/"Medium"/"Low" tiers that were assigned per category;
+# risk is now scored once per sample (docs/AUDIT_FINDINGS.md F12).
 RISK_COLOURS = {
     "Critical": "#d62728",
     "High": "#ff7f0e",
     "Medium": "#ffbb33",
     "Low": "#2ca02c",
-    "None": "#cccccc",
+}
+
+# Categories are coloured by which reference database defined them, so that a reader
+# can tell a VFDB virulence category from an ARO drug class at a glance.
+SOURCE_COLOURS = {
+    "VFDB": "#1f77b4",
+    "CARD": "#ff7f0e",
 }
 
 
@@ -48,15 +58,33 @@ class PathogenicityReporter:
         profiles: list[CategoryProfile],
         sample_name: str,
         save_html: bool = True,
+        abundance_interpretable: bool = True,
     ) -> go.Figure:
+        # Bars are coloured by source database, not by risk. Risk is assessed once for
+        # the whole sample from all lines of evidence together; colouring each category
+        # by a per-category tier (as this chart used to) implied that a category
+        # carries a risk level of its own, which the risk model does not assert
+        # (docs/AUDIT_FINDINGS.md F12).
+        #
+        # `abundance_interpretable` is False when the sample is assembled sequence
+        # rather than reads (`SampleClassification.abundance_interpretable`, F25). The
+        # abundance panel is then omitted rather than drawn: a contig aligns once per
+        # reference gene irrespective of that gene's copy number, so reads/kb/Gb
+        # becomes a function of gene length rather than of abundance. This mirrors what
+        # the React CategoryChart does with the same flag, so the HTML export and the
+        # web UI disclose the same limitation for the same sample.
         categories = [p.category for p in profiles]
         hit_counts = [p.hit_count for p in profiles]
-        colours = [RISK_COLOURS.get(p.risk_level, "#999") for p in profiles]
-        tpm_values = [p.tpm for p in profiles]
+        colours = [SOURCE_COLOURS.get(p.source, "#999") for p in profiles]
+        abundances = [p.reads_per_kb_per_gb for p in profiles]
+
+        titles = ["Genes detected by category"]
+        if abundance_interpretable:
+            titles.append("Abundance (reads/kb of gene/Gb sequenced)")
 
         fig = make_subplots(
-            rows=1, cols=2,
-            subplot_titles=("Hit Count by Category", "TPM by Category"),
+            rows=1, cols=len(titles),
+            subplot_titles=tuple(titles),
             shared_yaxes=True,
         )
 
@@ -64,24 +92,34 @@ class PathogenicityReporter:
             go.Bar(
                 y=categories, x=hit_counts, orientation="h",
                 marker_color=colours, name="Hits",
-                text=[f"{c} ({r})" for c, r in zip(hit_counts, [p.risk_level for p in profiles])],
+                text=[f"{c} hits / {g} genes"
+                      for c, g in zip(hit_counts, [p.unique_genes for p in profiles])],
                 textposition="auto",
             ),
             row=1, col=1,
         )
 
-        fig.add_trace(
-            go.Bar(
-                y=categories, x=tpm_values, orientation="h",
-                marker_color=colours, name="TPM",
-                text=[f"{t:.1f}" for t in tpm_values],
-                textposition="auto",
-            ),
-            row=1, col=2,
-        )
+        if abundance_interpretable:
+            fig.add_trace(
+                go.Bar(
+                    y=categories, x=abundances, orientation="h",
+                    marker_color=colours, name="Abundance",
+                    text=[f"{t:.2f}" for t in abundances],
+                    textposition="auto",
+                ),
+                row=1, col=2,
+            )
+
+        subtitle = ("Categories are VFDB VFC classes (blue) and ARO drug classes "
+                    "(orange)")
+        if not abundance_interpretable:
+            subtitle += ("<br>Assembled input: presence/absence and gene counts only. "
+                         "Abundance is not shown because a contig aligns once per "
+                         "reference gene regardless of copy number.")
 
         fig.update_layout(
-            title=f"Pathogenicity Profile: {sample_name}",
+            title=(f"Detected virulence and resistance determinants: {sample_name}<br>"
+                   f"<sub>{subtitle}</sub>"),
             height=max(400, len(categories) * 40 + 200),
             showlegend=False,
         )
@@ -102,26 +140,32 @@ class PathogenicityReporter:
         sample_b_name: str,
         save_html: bool = True,
     ) -> go.Figure:
-        categories = list(comparison.keys())
-        tpm_a = [comparison[c]["sample_a_tpm"] for c in categories]
-        tpm_b = [comparison[c]["sample_b_tpm"] for c in categories]
-        fold_changes = [comparison[c]["fold_change_a_vs_b"] for c in categories]
+        # ``comparison`` is {"samples": [...], "categories": [ {...}, ... ]}. Values are
+        # reads/kb/Gb, normalised once per sample and therefore comparable between
+        # samples; the TPM this chart used to display was a transcript measure that
+        # does not apply to DNA read counts (docs/AUDIT_FINDINGS.md F9).
+        rows = comparison.get("categories", [])
+        categories = [r["category"] for r in rows]
+        values_a = [r["values"][0] for r in rows]
+        values_b = [r["values"][1] for r in rows]
 
         fig = go.Figure()
 
         fig.add_trace(go.Heatmap(
-            z=[tpm_a, tpm_b],
+            z=[values_a, values_b],
             x=categories,
             y=[sample_a_name, sample_b_name],
             colorscale="YlOrRd",
-            text=[[f"{v:.1f}" for v in tpm_a], [f"{v:.1f}" for v in tpm_b]],
+            text=[[f"{v:.2f}" for v in values_a], [f"{v:.2f}" for v in values_b]],
             texttemplate="%{text}",
-            colorbar_title="TPM",
+            colorbar_title="reads/kb/Gb",
         ))
 
         fig.update_layout(
-            title=f"Comparative Pathogenicity: {sample_a_name} vs {sample_b_name}",
-            xaxis_title="Pathogenicity Category",
+            title=(f"Detected determinants: {sample_a_name} vs {sample_b_name}<br>"
+                   f"<sub>Abundance in reads per kb of reference gene per Gb sequenced"
+                   f"</sub>"),
+            xaxis_title="Category (VFDB VFC / ARO drug class)",
             height=400,
         )
 
@@ -141,27 +185,41 @@ class PathogenicityReporter:
         sample_b_name: str,
         save_html: bool = True,
     ) -> go.Figure:
-        categories = list(comparison.keys())
-        fold_changes = [comparison[c]["fold_change_a_vs_b"] for c in categories]
-        colours = ["#d62728" if fc > 2 else "#2ca02c" if fc < 0.5 else "#1f77b4"
-                    for fc in fold_changes]
+        # Categories present in only one sample have an undefined ratio (division by
+        # zero). They are excluded from the bar chart and listed in the subtitle
+        # instead, rather than being plotted with a substituted value that would read
+        # as a measured fold change.
+        rows = comparison.get("categories", [])
+        plotted = [r for r in rows if r.get("log2_fold_change") is not None]
+        one_sided = [r["category"] for r in rows if r.get("log2_fold_change") is None]
+
+        categories = [r["category"] for r in plotted]
+        log2fc = [r["log2_fold_change"] for r in plotted]
+        # A 2-fold change in either direction is |log2| = 1.
+        colours = ["#d62728" if v > 1 else "#2ca02c" if v < -1 else "#1f77b4"
+                   for v in log2fc]
 
         fig = go.Figure(go.Bar(
             x=categories,
-            y=fold_changes,
+            y=log2fc,
             marker_color=colours,
-            text=[f"{fc:.1f}x" for fc in fold_changes],
+            text=[f"{v:+.2f}" for v in log2fc],
             textposition="auto",
         ))
 
-        fig.add_hline(y=1.0, line_dash="dash", line_color="gray",
-                       annotation_text="No change")
+        fig.add_hline(y=0.0, line_dash="dash", line_color="gray",
+                      annotation_text="No change")
+
+        subtitle = "Positive = higher in " + sample_a_name
+        if one_sided:
+            subtitle += (f"; {len(one_sided)} category(s) detected in one sample only "
+                         f"(ratio undefined, not plotted)")
 
         fig.update_layout(
-            title=f"TPM Fold Change: {sample_a_name} / {sample_b_name}",
+            title=(f"Abundance log<sub>2</sub> fold change: {sample_a_name} / "
+                   f"{sample_b_name}<br><sub>{subtitle}</sub>"),
             xaxis_title="Category",
-            yaxis_title="Fold Change",
-            yaxis_type="log",
+            yaxis_title="log2(reads/kb/Gb ratio)",
             height=500,
         )
 
@@ -179,46 +237,84 @@ class PathogenicityReporter:
         profiles: list[CategoryProfile],
         sample_name: str,
         save_html: bool = True,
+        risk=None,
     ) -> go.Figure:
-        risk_counts = {"Critical": 0, "High": 0, "Medium": 0, "Low": 0}
-        for p in profiles:
-            risk_counts[p.risk_level] = risk_counts.get(p.risk_level, 0) + 1
+        """Sample-level risk gauge plus the evidence table behind it.
 
+        This replaces a pie chart of "how many categories fall in each risk tier",
+        which was not a meaningful quantity: risk is assessed once per sample from
+        all lines of evidence jointly, so counting categories per tier double-counted
+        the same evidence and produced a chart that grew with database size rather
+        than with the sample's actual risk (docs/AUDIT_FINDINGS.md F12).
+
+        ``risk`` is a ``RiskAssessment``. It is optional so that existing callers
+        that pass only profiles still render the evidence table.
+        """
         fig = make_subplots(
             rows=1, cols=2,
-            specs=[[{"type": "pie"}, {"type": "table"}]],
-            subplot_titles=("Risk Distribution", "Category Details"),
+            specs=[[{"type": "indicator"}, {"type": "table"}]],
+            subplot_titles=("Sample risk score", "Evidence by category"),
+            column_widths=[0.32, 0.68],
         )
 
-        # Pie chart
-        labels = list(risk_counts.keys())
-        values = list(risk_counts.values())
-        pie_colours = [RISK_COLOURS[l] for l in labels]
-
+        score = getattr(risk, "risk_score", 0.0)
+        band = getattr(risk, "risk_level", "Low")
         fig.add_trace(
-            go.Pie(labels=labels, values=values, marker_colors=pie_colours,
-                    hole=0.4, textinfo="label+value"),
+            go.Indicator(
+                mode="gauge+number",
+                value=score,
+                number={"suffix": "/100"},
+                title={"text": f"<b>{band}</b>"},
+                gauge={
+                    "axis": {"range": [0, 100]},
+                    "bar": {"color": RISK_COLOURS.get(band, "#999")},
+                    "steps": [
+                        {"range": [0, 20], "color": "#f2f2f2"},
+                        {"range": [20, 40], "color": "#e8e8e8"},
+                        {"range": [40, 60], "color": "#dedede"},
+                        {"range": [60, 80], "color": "#d4d4d4"},
+                        {"range": [80, 100], "color": "#cacaca"},
+                    ],
+                },
+            ),
             row=1, col=1,
         )
 
-        # Table
         fig.add_trace(
             go.Table(
-                header=dict(values=["Category", "Genes", "Hits", "TPM", "Risk"]),
+                header=dict(values=["Category", "Source", "Genes", "Hits",
+                                    "Mean identity %", "Gene coverage %",
+                                    "reads/kb/Gb"]),
                 cells=dict(values=[
                     [p.category for p in profiles],
+                    [p.source for p in profiles],
                     [p.unique_genes for p in profiles],
                     [p.hit_count for p in profiles],
-                    [f"{p.tpm:.1f}" for p in profiles],
-                    [p.risk_level for p in profiles],
+                    [f"{p.mean_identity:.1f}" for p in profiles],
+                    [f"{p.mean_gene_coverage:.1f}" for p in profiles],
+                    [f"{p.reads_per_kb_per_gb:.2f}" for p in profiles],
                 ]),
             ),
             row=1, col=2,
         )
 
+        # The rationale and caveats are part of the result, not decoration: a score
+        # without the reasons behind it is not interpretable.
+        annotation = ""
+        if risk is not None:
+            reasons = "<br>".join(f"• {r}" for r in getattr(risk, "rationale", []))
+            caveats = "<br>".join(f"• {c}" for c in getattr(risk, "caveats", []))
+            annotation = (f"<b>Why this score</b><br>{reasons or '• no evidence above threshold'}"
+                          f"<br><br><b>Limitations</b><br>{caveats}")
+
         fig.update_layout(
-            title=f"Risk Dashboard: {sample_name}",
-            height=500,
+            title=f"Risk assessment: {sample_name}",
+            height=560 + (120 if annotation else 0),
+            margin=dict(b=140 if annotation else 60),
+            annotations=list(fig.layout.annotations) + ([dict(
+                text=annotation, showarrow=False, xref="paper", yref="paper",
+                x=0, y=-0.28, align="left", xanchor="left", font=dict(size=11),
+            )] if annotation else []),
         )
 
         if save_html:
@@ -670,9 +766,14 @@ class PathogenicityReporter:
             ar = result.assembly_result
             if ar and ar.success:
                 n_in = result.fasta_stats.total_reads
+                tool_label = ar.assembly_dir.name if ar.assembly_dir and "flye" in str(ar.assembly_dir).lower() else "Unicycler (normal)"
+                if ar.assembly_dir and "flye_fallback" in str(ar.assembly_dir):
+                    tool_label = "Flye (Unicycler fallback)"
+                elif ar.assembly_dir and "flye" in str(ar.assembly_dir).lower():
+                    tool_label = "Flye"
                 rows_html = (
                     f'<div class="stat-row"><span class="stat-label">Tool</span>'
-                    f'<span class="stat-val" style="color:#00695c;">Unicycler (normal)</span></div>'
+                    f'<span class="stat-val" style="color:#00695c;">{tool_label}</span></div>'
                     f'<div class="stat-row"><span class="stat-label">Input reads → contigs</span>'
                     f'<span class="stat-val" style="color:#00695c;">{_fmt(n_in)} → {ar.contigs}</span></div>'
                     f'<div class="stat-row"><span class="stat-label">Assembly N50</span>'
@@ -685,7 +786,12 @@ class PathogenicityReporter:
                   <h3>{label}</h3>{rows_html}
                 </div>"""
             else:
-                reason = "Pre-assembled reference genome" if test.get("assembly_mode", "").startswith("pre") else (ar.error_message if ar else "Assembly skipped")
+                if test.get("assembly_mode", "").startswith("pre"):
+                    reason = "Pre-assembled reference genome — no assembly needed"
+                elif ar and ar.error_message:
+                    reason = ar.error_message[:120]
+                else:
+                    reason = "Assembly skipped"
                 assembly_cards_html += f"""
                 <div class="assembly-card skipped">
                   <h3>{label}</h3>
@@ -964,9 +1070,9 @@ const readTraces = READ_HISTS
   }}));
 Plotly.newPlot('hist-reads', readTraces, {{
   barmode: 'group', height: 260,
-  margin: {{t:10,b:55,l:55,r:10}},
-  xaxis: {{title:'Read length', tickfont:{{size:10}}}},
-  yaxis: {{title:'Number of reads'}},
+  margin: {{t:10,b:55,l:65,r:10}},
+  xaxis: {{title:'Read length (bp)', tickfont:{{size:10}}}},
+  yaxis: {{title:'Number of reads (log scale)', type:'log'}},
   legend: {{orientation:'h', y:1.1, x:.5, xanchor:'center'}},
   plot_bgcolor:'#fff', paper_bgcolor:'#fff',
 }});
@@ -1107,18 +1213,32 @@ function applyFilters() {{
         self,
         profiles: list[CategoryProfile],
         sample_name: str,
+        abundance_interpretable: bool = True,
     ) -> Path:
+        # The abundance fields below are emitted whatever the input kind, because a
+        # consumer may legitimately want the raw counts. `abundance_interpretable`
+        # travels with them so that a consumer reading this file alone can tell
+        # whether reads/kb/Gb means what it appears to mean: for assembled input it
+        # does not, since a contig aligns once per reference gene irrespective of
+        # copy number (docs/AUDIT_FINDINGS.md F25). Without this flag the export was
+        # the one surface that published abundance with no way to know.
         data = {
             "sample": sample_name,
+            "abundance_interpretable": abundance_interpretable,
             "categories": [
                 {
                     "category": p.category,
                     "unique_genes": p.unique_genes,
                     "hit_count": p.hit_count,
+                    "source": p.source,
                     "mean_identity": round(p.mean_identity, 2),
-                    "mean_coverage": round(p.mean_coverage, 2),
-                    "tpm": round(p.tpm, 2),
-                    "risk_level": p.risk_level,
+                    "mean_gene_coverage": round(p.mean_gene_coverage, 2),
+                    # reads per kb of reference gene per Gb sequenced. Replaces "tpm",
+                    # which was a transcript measure misapplied to DNA read counts and
+                    # rescaled per category (docs/AUDIT_FINDINGS.md F9).
+                    "reads_per_kb_per_gb": round(p.reads_per_kb_per_gb, 4),
+                    "rpkm": round(p.rpkm, 4),
+                    "read_count": p.read_count,
                     "gene_names": p.gene_names,
                 }
                 for p in profiles

@@ -133,7 +133,10 @@ class UnicyclerAssembler:
             logger.error(error_msg)
             return UnicyclerResult(success=False, error_message=error_msg)
 
-        # ── Create output directory ───────────────────────────────────────
+        # ── Create output directory (wipe stale runs to avoid racon conflicts) ──
+        import shutil as _shutil
+        if output_dir.exists():
+            _shutil.rmtree(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
 
         # ── Build Unicycler command ───────────────────────────────────────

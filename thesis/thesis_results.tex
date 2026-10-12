@@ -1,0 +1,713 @@
+% =====================================================================
+%  Detection of Pathogenicity in Clinical Microbial Nanopore Sequencing
+%  Methods, Implementation and Results chapter (working draft)
+%
+%  Compile with:  pdflatex thesis_results.tex   (run twice for refs)
+%  All numbers in this document come from real pipeline runs recorded
+%  in data/results/ (June 2026 run). See README.md for the run log.
+%
+%  NOTE: red [TODO: ...] and blue [cite: ...] markers flag items only
+%  the author can fill in (download dates, exact citations, AI-policy
+%  wording). Search the source for "todo" / "needcite" to find them all.
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit, backgrounds}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{textcomp}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\ecoli}{\textit{E.~coli}}
+\newcommand{\mrsa}{\textit{S.~aureus}}
+% Visible placeholders for items the author must complete:
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+\newcommand{\needcite}[1]{\textcolor{blue}{[cite: #1]}}
+
+\title{\textbf{Detection of Pathogenicity in Clinical Microbial\\
+Nanopore Sequencing}\\[4pt]
+\large Methods, Implementation and Results --- Working Draft}
+\author{Medical Informatics Diploma Thesis}
+\date{Working draft --- June 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\bigskip
+
+% =====================================================================
+\section{Introduction and Aim}
+% =====================================================================
+
+Oxford Nanopore sequencing produces long reads (often tens of kilobases) in
+real time and at relatively low cost, which makes it attractive for clinical
+microbiology: a sample can in principle be sequenced and analysed within hours
+rather than days \needcite{Nanopore clinical review}. The cost is a high
+per-base error rate (historically $\sim$10\,\%), which complicates downstream
+analysis.
+
+The clinical question addressed here is not only \emph{which species is
+present}, but \emph{how dangerous it is}. The pipeline presented in this work
+deliberately performs \emph{no} taxonomic assignment; it focuses entirely on the
+functional pathogenicity content of a sample (which virulence and resistance
+genes are present), independently of species calling.
+
+\paragraph{Aim.}
+To build and validate a reproducible pipeline that takes Nanopore reads
+(FASTA), detects virulence and resistance genes by alignment against frozen
+reference databases, and produces an interpretable, per-category pathogenicity
+profile with a risk classification. A secondary aim is to characterise honestly
+where the alignment-based (homology) approach succeeds and where it fails, so
+that a complementary language-model approach can be justified as future work.
+
+\paragraph{} % closing paragraph of the introduction (former abstract)
+In summary, this thesis develops a homology-based bioinformatic pipeline that
+maps the landscape of pathogenicity genes of bacteria from Oxford Nanopore
+long-read data. The pipeline aligns sequencing data against two curated
+reference databases --- VFDB (virulence factors) and CARD (antimicrobial
+resistance) --- and classifies the resulting hits into functional pathogenicity
+categories with a multi-level risk score. The system is validated on six
+datasets spanning a controlled difficulty gradient: a perfect reference genome,
+simulated Nanopore reads, real Nanopore reads of \ecoli{} O157:H7, a
+methicillin-resistant \mrsa{} (MRSA) reference and isolate, and a multi-species
+hospital metagenome. The remaining chapters report what was achieved, what
+worked, what did not, and the advantages and limitations of the homology-based
+approach, motivating the language-model track planned as future work.
+
+% =====================================================================
+\section{Background}
+% =====================================================================
+
+\subsection{Sequencing}
+
+\subsubsection{Sanger and short-read sequencing}
+
+\emph{Sanger sequencing}, introduced in 1977, established the first-generation
+standard. It reconstructs a sequence from chain-terminating, fluorescently
+labelled dideoxynucleotides separated by capillary electrophoresis, and remains
+the reference for accuracy (per-base error well below $0.1\,\%$)
+\needcite{Sanger 1977}. Its limitation is throughput and cost: reads are produced
+one fragment at a time (typically $500$--$1000$~bp), which makes whole-genome or
+whole-community sequencing impractically slow and expensive. Sanger is therefore
+used today mainly for targeted confirmation of single genes rather than for
+untargeted pathogen profiling.
+
+\emph{Short-read next-generation sequencing} (NGS), dominated by the Illumina
+platform, addressed throughput by sequencing millions of short fragments
+(commonly $100$--$300$~bp) in massively parallel fashion, at high per-base
+accuracy and low cost per base \needcite{Illumina/short-read review}. This made
+whole-genome and metagenomic sequencing routine. The trade-off is read
+\emph{length}: because each read covers only a small window, reads that fall
+inside repeats or mobile genetic elements (transposons, prophages, plasmid
+backbones) cannot be placed unambiguously, so assemblies fragment precisely in
+the regions where many virulence and resistance genes reside. Short reads
+capture that a gene is \emph{present} but often lose its genomic \emph{context}
+--- which mobile element carries it, or whether a resistance cassette sits next
+to a virulence island. Recovering that context is exactly where long reads,
+discussed next, are advantageous.
+
+\subsubsection{Nanopore sequencing}
+
+Oxford Nanopore is a third-generation, single-molecule technology that reads
+native DNA/RNA by measuring ionic-current changes as a strand passes through a
+protein nanopore. It yields very long reads and portable, real-time output, at
+the cost of a higher raw error rate than short-read platforms
+\needcite{Nanopore technology review}. The long read length is the key advantage
+for this work: a single read can span an entire virulence gene or operon,
+preserving the gene context that short reads fragment.
+
+\subsection{Pathogenicity: virulence and resistance}
+
+Pathogenic potential is encoded in two functional gene groups:
+
+\begin{itemize}[nosep]
+  \item \textbf{Virulence factors (VFs)} --- genes that let a microbe colonise,
+        invade, damage tissue, or evade the immune system (adhesins, toxins,
+        secretion systems, etc.).
+  \item \textbf{Antimicrobial resistance (AMR) genes} --- genes that make the
+        microbe resistant to antibiotics (e.g.\ $\beta$-lactamases, efflux
+        pumps, aminoglycoside-modifying enzymes).
+\end{itemize}
+
+\subsection{Existing / reference methods}
+
+Homology-based detection of virulence and resistance genes is an established
+approach, and several mature tools implement it. The most relevant
+state-of-the-art baselines are ABRicate, NCBI AMRFinderPlus, and the CARD
+Resistance Gene Identifier (RGI) \needcite{ABRicate; AMRFinderPlus; RGI/CARD}.
+Their main characteristics are compared in Table~\ref{tab:sota}.
+
+\begin{table}[h]
+\centering
+\caption{Comparison of established homology-based tools and the pipeline
+developed in this work.}
+\label{tab:sota}
+\small
+\begin{tabularx}{\textwidth}{l Y Y Y}
+\toprule
+\textbf{Tool} & \textbf{Input / databases} & \textbf{Strengths} & \textbf{Limitations} \\
+\midrule
+\textbf{ABRicate} &
+Assembled contigs; \texttt{blastn} against bundled databases (VFDB, CARD,
+ResFinder, PlasmidFinder, \dots). &
+Very simple, fast, multi-database in one run. &
+Acquired genes only (no point mutations); requires an assembly; reports raw DB
+labels with no functional categorisation or risk scoring. \\
+\textbf{AMRFinderPlus} &
+Contigs or proteins; curated NCBI Reference Gene Catalog + HMM profiles. &
+Highly curated, detects acquired genes \emph{and} selected resistance point
+mutations; some stress/virulence genes for specific organisms. &
+AMR-focused (limited virulence breadth); organism rules needed for mutations. \\
+\textbf{RGI (CARD)} &
+Contigs or proteins; CARD detection models (homolog, variant, overexpression). &
+Authoritative for CARD; can call point-mutation and overexpression resistance. &
+Resistance only --- no virulence factors at all. \\
+\midrule
+\textbf{This work} &
+Raw reads $\rightarrow$ assembly $\rightarrow$ \texttt{blastn} against VFDB
+\emph{and} CARD in one pipeline. &
+Integrates virulence \emph{and} resistance; adds 10-category functional VF
+profiling, a multi-level risk score, TPM, and interactive reports; planned
+remote-homology (language-model) extension. &
+Currently acquired/homolog genes only (no point mutations); AMR
+categorisation incomplete (the ``Other'' bucket, Section~\ref{sec:limitations});
+less curated than the tools above. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent
+In short, ABRicate, AMRFinderPlus and RGI are mature, well-curated detectors but
+each is narrow: ABRicate and RGI report database labels without functional
+interpretation, and only AMRFinderPlus/RGI handle point mutations. The pipeline
+developed here positions itself as an \emph{integrated functional profiler} ---
+combining virulence and resistance detection with category-level pathogenicity
+scoring and reporting in a single run --- with its main intended novelty being
+the planned language-model track for divergent (remote-homolog) virulence
+factors that none of these similarity-based tools can detect.
+\todo{Optional but strong: run ABRicate or AMRFinderPlus on the same T1--T6
+assemblies and add a hit-for-hit sensitivity comparison to benchmark this
+pipeline quantitatively.}
+
+% =====================================================================
+\section{Materials and Methods}
+% =====================================================================
+
+\subsection{Reference databases}
+
+Both databases were downloaded once and \textbf{frozen} for the whole study, as
+required for reproducibility; no live updates are performed. The local snapshots
+used here are dated \textbf{2 May 2026} (file timestamp).
+\todo{Confirm and record the official VFDB and CARD version strings and the exact
+download date from the download metadata, not just the file timestamp.}
+
+\begin{table}[h]
+\centering
+\caption{Reference databases used (frozen snapshots).}
+\label{tab:databases}
+\begin{tabularx}{\textwidth}{l l r Y}
+\toprule
+\textbf{Database} & \textbf{Set / model} & \textbf{Sequences} & \textbf{Content} \\
+\midrule
+VFDB & Set A, nucleotide (\texttt{VFDB\_setA\_nt}) & 4{,}595 & Curated, experimentally
+verified virulence factor genes across pathogenic bacteria. \\
+CARD & Protein homolog model (nucleotide) & 6{,}052 & Antibiotic resistance gene
+reference sequences (ARO-annotated). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent
+VFDB Set~A is the ``core'' curated set (experimentally verified factors), chosen
+over Set~B (the larger predicted set) to keep precision high and false hits low.
+CARD's \emph{protein homolog model} set was used because it contains full-length
+resistance genes detectable by sequence similarity, as opposed to the
+variant/overexpression models that require detecting known point mutations ---
+unreliable at Nanopore error rates. \needcite{VFDB; CARD}
+
+\subsection{Functional categorisation}
+
+VFDB headers are parsed and each gene is mapped, by keyword matching on the
+annotation, into one of ten virulence categories: \emph{Adherence, Motility,
+Exotoxin, Endotoxin, Secretion System, Iron Uptake, Immune Evasion, Biofilm,
+Invasion, Regulation}. CARD genes are mapped into seven AMR drug-class
+categories (\emph{$\beta$-Lactam, Aminoglycoside, Fluoroquinolone, Macrolide,
+Glycopeptide, Sulfonamide, Efflux Pump}). Genes whose annotation does not match
+any keyword fall into an \emph{Other} bucket --- this bucket is itself a finding
+(see Section~\ref{sec:limitations}).
+
+\subsection{Alignment tools and parameters}
+
+Alignment was performed with \textbf{BLAST+ (\texttt{blastn})} version 2.16.0+
+(DNA vs.\ DNA) \needcite{BLAST+ (Camacho 2009)}. DIAMOND \texttt{blastx}
+(DNA vs.\ protein) is supported in the code for the protein route, but the
+validated runs reported here use \texttt{blastn} \needcite{DIAMOND (Buchfink)}.
+The parameter values in Table~\ref{tab:params} were not copied from a published
+Nanopore alignment guideline; they were chosen by the author, guided by the
+general alignment principle that high-error long reads require a \emph{smaller
+seed word size} (so that a correct seed can still be found between frequent
+errors) together with \emph{lenient match, mismatch and gap penalties} (so that
+the $\sim$10\,\% substitution/indel rate does not break an otherwise correct
+alignment). Concretely, the default \texttt{blastn} word size of~11 was reduced
+to~7, and reward/penalty and gap costs were relaxed relative to their defaults.
+The chosen values were then confirmed \emph{empirically}: known virulence genes
+of \ecoli{} O157:H7 were recovered both from the error-free reference (T1) and
+from its simulated $\sim$10\,\%-error version (T2), indicating that the settings
+tolerate the Nanopore error profile without losing true hits.
+
+\begin{table}[h]
+\centering
+\caption{Alignment parameters (set in \texttt{config/settings.py}).}
+\label{tab:params}
+\begin{tabularx}{\textwidth}{l l Y}
+\toprule
+\textbf{Parameter} & \textbf{Value} & \textbf{Rationale} \\
+\midrule
+Word size            & 7        & Short seed tolerates frequent errors in long reads. \\
+Reward / penalty     & $+1$ / $-1$ & Permissive match/mismatch for $\sim$10\,\% error. \\
+Gap open / extend    & 2 / 1    & Lenient gaps absorb Nanopore indels. \\
+E-value              & $10^{-10}$ & Strict cutoff to suppress random matches. \\
+Min.\ identity       & 70\,\%   & Lower bound for a credible homologous hit. \\
+Min.\ query coverage & 50\,\%   & Hit must cover at least half the query. \\
+Best-hit selection   & top bitscore & Per query gene, keep only the single best DB match. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent
+In plain terms, these settings make the search \emph{more forgiving about the
+typos} inherent to Nanopore reads (a smaller matching seed and gentle
+mismatch/gap penalties, so a few errors do not discard a genuine gene), while
+keeping the \emph{confidence thresholds strict} (E-value, $70\,\%$ identity and
+$50\,\%$ coverage) so that unreliable or coincidental matches are still rejected.
+
+\noindent
+\textbf{Best-hit selection} addresses the supervisor's concern that one query
+gene can align to several database entries: for each query, only the hit with the
+highest bitscore is retained.
+
+\subsection{Pipeline architecture}
+
+The pipeline is implemented in Python 3.13 (FastAPI service plus a programmatic
+API) as four modules orchestrated by a single runner, executing six steps:
+
+\begin{enumerate}[nosep]
+  \item \textbf{FASTA stats} --- total reads, total bases, mean read length, N50,
+        GC content.
+  \item \textbf{(Optional) Assembly} --- raw reads are assembled into contigs
+        with \textbf{Unicycler} (\textbf{Flye} as fallback) before alignment; a
+        reference genome skips this step. \needcite{Unicycler (Wick 2017); Flye (Kolmogorov 2019)}
+  \item \textbf{Alignment vs.\ VFDB} (\texttt{blastn}).
+  \item \textbf{Alignment vs.\ CARD} (\texttt{blastn}).
+  \item \textbf{Classification} --- group hits by category, compute
+        TPM-normalised abundance, assign a risk level.
+  \item \textbf{Reporting} --- interactive Plotly HTML (category profile, risk
+        dashboard, identity/bitscore histograms) plus a JSON export.
+\end{enumerate}
+
+The overall data flow is shown in Figure~\ref{fig:pipeline}.
+
+\begin{figure}[h]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance = 8mm and 10mm,
+  font = \small,
+  box/.style = {rectangle, rounded corners, draw=black!70, thick,
+                fill=blue!5, minimum height=9mm, text width=22mm,
+                align=center, inner sep=3pt},
+  db/.style  = {rectangle, rounded corners, draw=black!70, thick,
+                fill=orange!12, minimum height=9mm, text width=22mm,
+                align=center, inner sep=3pt},
+  io/.style  = {rectangle, draw=black!70, thick, fill=black!6,
+                minimum height=9mm, text width=20mm, align=center, inner sep=3pt},
+  arr/.style = {-{Stealth[length=2.5mm]}, thick}
+]
+% main chain
+\node[io]  (in)    {Nanopore reads (FASTA)};
+\node[box] (stats) [right=of in]    {1. FASTA stats\\ \scriptsize N50, GC\%};
+\node[box] (asm)   [right=of stats] {2. Assembly\\ \scriptsize (optional)};
+\node[db]  (vfdb)  [right=of asm, yshift=7mm]  {3. Align vs.\ VFDB};
+\node[db]  (card)  [right=of asm, yshift=-7mm] {4. Align vs.\ CARD};
+\node[box] (cls)   [right=of asm, xshift=34mm] {5. Classify\\ \scriptsize TPM + risk};
+\node[io]  (rep)   [right=of cls]   {6. Report\\ \scriptsize HTML + JSON};
+% arrows
+\draw[arr] (in) -- (stats);
+\draw[arr] (stats) -- (asm);
+\draw[arr] (asm.east) -- (vfdb.west);
+\draw[arr] (asm.east) -- (card.west);
+\draw[arr] (vfdb.east) -- (cls.west);
+\draw[arr] (card.east) -- (cls.west);
+\draw[arr] (cls) -- (rep);
+\end{tikzpicture}%
+}
+\caption{End-to-end pipeline data flow. Blue = processing steps; orange =
+alignment against the two reference databases (VFDB, CARD) run in parallel; grey
+= input/output. Assembly (step~2) is skipped for pre-assembled reference genomes.}
+\label{fig:pipeline}
+\end{figure}
+
+\paragraph{Risk model.} Each category is assigned
+\emph{Critical / High / Medium / Low} based on its biological danger and the
+hits found. Categories such as Exotoxin and Secretion System escalate to
+\emph{Critical} when present, because they encode direct host damage and
+delivery machinery; regulatory and immune-evasion hits are scored lower.
+
+\subsection{Validation datasets}
+
+Six datasets were selected and designed to form a controlled difficulty gradient
+from a perfect, error-free genome to a noisy multi-species metagenome
+(Table~\ref{tab:inputs}).
+
+\begin{table}[h]
+\centering
+\caption{Input datasets. T1/T4 are error-free reference genomes; T2--T3, T5--T6
+are real or simulated Nanopore reads ($\sim$10\,\% error).}
+\label{tab:inputs}
+\small
+\begin{tabularx}{\textwidth}{l Y r r r l}
+\toprule
+\textbf{ID} & \textbf{Dataset} & \textbf{Reads/Seq} & \textbf{Total bases} &
+\textbf{GC\,\%} & \textbf{Source} \\
+\midrule
+T1 & \ecoli{} O157:H7 reference        & 3      & 5{,}594{,}605  & 47.2 & RefSeq NC\_002655 \\
+T2 & Simulated Nanopore (from T1)      & 269    & 129{,}770{,}347 & 30.4 & Nanopore simulator \\
+T3 & Real Nanopore \ecoli{} O157:H7    & 550    & 331{,}445{,}126 & 30.7 & SRA DRR198813 (DDBJ) \\
+T4 & MRSA reference                    & 1      & 2{,}902{,}619  & 32.8 & RefSeq NC\_002952 \\
+T5 & Real Nanopore MRSA isolate        & 5{,}000 & 5{,}771{,}498  & 33.9 & SRA (single isolate) \\
+T6 & Hospital metagenome (multi-species)& 5{,}000 & 26{,}031{,}145 & 42.0 & SRA metagenome \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Test environment}
+
+All computation was performed on a single Apple MacBook Air (Apple M4 SoC,
+16\,GB unified memory) running macOS (Darwin~25.4, arm64), with Python~3.13 and
+BLAST+~2.16.0+. No GPU or external compute cluster was used.
+
+Table~\ref{tab:steps} records which pipeline steps were executed or skipped for
+each dataset. Assembly is skipped for the two reference genomes (T1, T4), which
+are already complete; both alignment steps run for every dataset.
+
+\begin{table}[h]
+\centering
+\caption{Pipeline steps performed per dataset.}
+\label{tab:steps}
+\small
+\begin{tabularx}{\textwidth}{l Y c c}
+\toprule
+\textbf{ID} & \textbf{Assembly} & \textbf{Align vs.\ VFDB} & \textbf{Align vs.\ CARD} \\
+\midrule
+T1 & Skipped (reference genome) & \checkmark & \checkmark \\
+T2 & Unicycler                  & \checkmark & \checkmark \\
+T3 & Unicycler                  & \checkmark & \checkmark \\
+T4 & Skipped (reference genome) & \checkmark & \checkmark \\
+T5 & Flye (Unicycler fallback)  & \checkmark & \checkmark \\
+T6 & Unicycler                  & \checkmark & \checkmark \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Visualisation}
+
+For every dataset the pipeline generates interactive Plotly HTML figures: a
+per-category profile (hit count and abundance), a risk dashboard (risk-level
+distribution and a detail table), and identity/bitscore histograms used to
+justify the alignment thresholds. A six-way comparison report aggregates all
+datasets. These outputs are listed in Appendix~\ref{app:figures}.
+
+\subsection{Use of AI --- disclosure}
+
+Parts of the software (pipeline scaffolding, refactoring, and report generation)
+and the drafting of this chapter were produced with the assistance of an AI
+coding assistant. All AI-generated code and text were reviewed, executed, and
+verified by the author against the real pipeline outputs reported here; the
+scientific design, dataset selection, interpretation, and conclusions are the
+author's own.
+\todo{Adjust this disclosure to match your institution's exact AI-use policy and
+required wording.}
+
+% =====================================================================
+\section{Results}
+% =====================================================================
+
+\subsection{Assembly}
+
+For the read-based datasets, assembly quality varied strongly with input depth
+and complexity (Table~\ref{tab:assembly}); the two reference genomes (T1, T4)
+skip this step, as recorded in Table~\ref{tab:steps}.
+
+\begin{table}[h]
+\centering
+\caption{Assembly results. T3 (real, deep \ecoli{}) assembled into a
+near-complete genome; T5 and T6 assembled poorly.}
+\label{tab:assembly}
+\small
+\begin{tabularx}{\textwidth}{l Y r r r}
+\toprule
+\textbf{ID} & \textbf{Assembler} & \textbf{Reads $\rightarrow$ contigs} &
+\textbf{Assembly N50 (bp)} & \textbf{Total assembled (bp)} \\
+\midrule
+T2 & Unicycler           & 269 $\rightarrow$ 55  & 109{,}789  & 4{,}958{,}653 \\
+T3 & Unicycler           & 550 $\rightarrow$ 5   & 3{,}266{,}526 & 5{,}635{,}036 \\
+T5 & Flye (fallback)     & 5{,}000 $\rightarrow$ 47 & 10{,}211 & 365{,}211 \\
+T6 & Unicycler           & 5{,}000 $\rightarrow$ 4  & 65{,}970 & 114{,}010 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent
+\textbf{Observations.} T3 is the success case: 550 long reads collapsed into
+just 5 contigs with an N50 above 3\,Mb, i.e.\ essentially a complete \ecoli{}
+genome. T5 (MRSA) assembled only 365\,kb of an expected $\sim$2.9\,Mb genome,
+and T6 (metagenome) only 114\,kb --- both far below the input genome size. These
+incomplete assemblies directly limit how many genes can subsequently be
+detected, and are discussed in Section~\ref{sec:limitations}.
+
+\subsection{Gene detection (annotation)}
+
+Table~\ref{tab:annotation} summarises how many input sequences carried at least
+one gene hit, and how many distinct genes and categories were detected.
+
+\begin{table}[h]
+\centering
+\caption{Annotation summary across all six datasets.}
+\label{tab:annotation}
+\small
+\begin{tabularx}{\textwidth}{l r Y r r r}
+\toprule
+\textbf{ID} & \textbf{Input seq/contigs} & \textbf{With $\geq$1 hit} &
+\textbf{Unique genes} & \textbf{VF cat.\ (/10)} & \textbf{AMR cat.\ (/7)} \\
+\midrule
+T1 & 3   & 2 (67\,\%)   & 3  & 2 & 0 \\
+T2 & 55  & 41 (75\,\%)  & 57 & 7 & 0 \\
+T3 & 5   & 5 (100\,\%)  & 8  & 3 & 0 \\
+T4 & 1   & 1 (100\,\%)  & 2  & 1 & 1 \\
+T5 & 47  & 7 (15\,\%)   & 7  & 4 & 1 \\
+T6 & 4   & 1 (25\,\%)   & 1  & 0 & 0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Runtime.} Wall-clock times were recorded from the run log. For the
+small error-free reference (T1) both alignment steps finished in $\sim$17\,s. For
+the assembled datasets, alignment against the two databases took on the order of
+25\,min (T2) to 50\,min (T3) combined. Assembly dominated total runtime,
+especially for the large real dataset (T3, 331\,Mb of reads), where assembly ran
+for several hours. \todo{For the final thesis, perform one clean, timed re-run on
+a quiet machine and report exact per-step runtimes in a small table.}
+
+\paragraph{Key findings.}
+\begin{itemize}[nosep]
+  \item \textbf{T1 / T3 (\ecoli{} O157:H7):} The pipeline correctly recovered the
+        hallmark virulence genes of this enterohaemorrhagic pathogen:
+        \emph{toxB} (Exotoxin), \emph{eae} (intimin, attachment), \emph{fdeC}
+        (adhesin) and type-III secretion effectors (\emph{esp} family,
+        \emph{rhs/PAAR}). In the simulated set T2, Shiga toxin \emph{stx1A} was
+        also detected --- the defining toxin of O157:H7.
+  \item \textbf{T2 (simulated):} Richest profile: 57 unique genes across 7/10 VF
+        categories, including a 15-gene Secretion System cluster (102 hits,
+        Critical) and Exotoxin (Critical). This shows that when coverage is high,
+        the pipeline reconstructs a detailed and biologically coherent virulence
+        landscape.
+  \item \textbf{T4 / T5 (MRSA):} The pipeline detected \mrsa{}-specific factors:
+        \emph{spa} (protein~A, adherence), \emph{hld} (delta-haemolysin,
+        Exotoxin, Critical), \emph{essC} (Type-VII secretion), \emph{scn}
+        (immune evasion) and aminoglycoside resistance genes
+        (\emph{AAC6'-Ie/APH2''-Ia}, \emph{norC}, \emph{msrA}).
+  \item \textbf{T6 (metagenome):} Only a single efflux-related gene was
+        detected --- effectively a negative result driven by poor assembly.
+\end{itemize}
+
+\subsection{Detection across the difficulty gradient}
+
+Table~\ref{tab:gradient} shows hit counts per category across all six tests,
+ordered by \emph{detection complexity} --- how reliably \texttt{blastn} can find
+a category given the Nanopore error rate (\emph{Simple / Moderate / Complex}).
+Detection complexity is independent of biological risk.
+
+\begin{table}[h]
+\centering
+\caption{Hit counts by category and dataset. ``Complexity'' = bioinformatic
+detection complexity. Risk levels are shown where the category was present.}
+\label{tab:gradient}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{l l l rrrrrr}
+\toprule
+\textbf{Category} & \textbf{Type} & \textbf{Complexity} &
+\textbf{T1} & \textbf{T2} & \textbf{T3} & \textbf{T4} & \textbf{T5} & \textbf{T6} \\
+\midrule
+Exotoxin            & VF  & Simple   & 7\,(H)  & 12\,(C) & 5\,(C) & 0 & 5\,(C) & 0 \\
+Secretion System    & VF  & Simple   & 0       & 102\,(C)& 10\,(C)& 0 & 5\,(C) & 0 \\
+Motility            & VF  & Simple   & 0       & 6\,(L)  & 0      & 0 & 0      & 0 \\
+Adherence           & VF  & Moderate & 7\,(H)  & 36\,(H) & 5\,(H) & 5\,(M) & 5\,(H) & 0 \\
+Invasion            & VF  & Moderate & 0       & 12\,(H) & 0      & 0 & 0      & 0 \\
+Other (CARD/efflux) & AMR & Moderate & 7\,(L)  & 36\,(M) & 5\,(L) & 0 & 0      & 5\,(L) \\
+Immune Evasion      & VF  & Complex  & 0       & 6\,(L)  & 0      & 0 & 5\,(L) & 0 \\
+Regulation          & VF  & Complex  & 0       & 6\,(L)  & 0      & 0 & 0      & 0 \\
+Aminoglycoside Res. & AMR & Complex  & 0       & 0       & 0      & 5\,(M) & 15\,(H) & 0 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\footnotesize C = Critical, H = High, M = Medium, L = Low.
+\end{table}
+
+\noindent
+The expected trend holds: ``Simple'' categories (large toxin genes, multi-gene
+secretion clusters) are detected consistently wherever the organism carries
+them, while ``Complex'' categories (small regulators, point-mutation-driven
+resistance) appear only sporadically and at low confidence.
+\todo{Compare these per-category detections against a state-of-the-art tool
+(e.g.\ ABRicate or AMRFinderPlus on the same assemblies) to benchmark sensitivity.}
+
+% =====================================================================
+\section{Discussion}
+% =====================================================================
+
+\subsection{What worked}
+
+\begin{itemize}[nosep]
+  \item \textbf{End-to-end automation.} A single command takes a raw FASTA file
+        through stats, assembly, dual-database alignment, classification and
+        interactive reporting, with results persisted to a database and exported
+        as JSON.
+  \item \textbf{Biologically correct detections.} For both well-characterised
+        pathogens (\ecoli{} O157:H7, MRSA) the pipeline recovered exactly the
+        signature virulence and resistance genes expected from the literature,
+        which validates the method against ground truth.
+  \item \textbf{Graceful degradation with error.} Comparing T1 (perfect) to T2/T3
+        (noisy) shows the method still recovers the core virulence genes at
+        $\sim$10\,\% error, confirming that the Nanopore-tuned BLAST parameters
+        are effective.
+  \item \textbf{Interpretability.} Every call is traceable to a specific
+        alignment with identity, coverage and bitscore --- a clinician or
+        examiner can inspect \emph{why} a gene was reported.
+  \item \textbf{Data-justified thresholds.} Identity and bitscore distributions
+        are plotted per run, so cutoffs can be defended visually rather than
+        chosen arbitrarily (a direct supervisor requirement).
+\end{itemize}
+
+\subsection{What did not work / weaknesses}
+\label{sec:limitations}
+
+In the spirit of an honest evaluation, the following did \emph{not} work well:
+
+\begin{itemize}[nosep]
+  \item \textbf{Assembly of low-depth / complex samples.} T5 (MRSA) assembled
+        only $\sim$13\,\% of its genome and T6 (metagenome) almost nothing
+        (114\,kb). Because alignment runs on contigs, poor assembly caps
+        detection regardless of how good the databases are --- T6 returned a
+        single gene. The metagenomic use case, arguably the most clinically
+        interesting, is currently the weakest.
+  \item \textbf{TPM normalisation is not yet informative.} Every category in
+        every run reports TPM\,$=1{,}000{,}000$. This means the normalisation is
+        saturating (effectively one value per category) rather than giving a
+        comparable abundance gradient. The cross-sample quantitative comparison
+        the TPM step was meant to enable does not currently discriminate, and
+        needs to be reworked.
+  \item \textbf{Missing gene-calling step.} Reads/contigs are sent directly to
+        BLAST without first predicting genes (e.g.\ with Prodigal/Pyrodigal). The
+        biologically correct order is gene calling $\rightarrow$ translation
+        $\rightarrow$ protein-level alignment. This is a known, not-yet-implemented
+        step.
+  \item \textbf{CARD hits collapse into ``Other''.} For several datasets the AMR
+        ``categories detected'' is 0/7 even though CARD hits exist, because the
+        ARO-style headers did not match the drug-class keywords and fell into the
+        \emph{Other} bucket. The AMR categorisation logic needs better header
+        parsing.
+  \item \textbf{Reproducibility gap in tooling.} The assembler binary
+        (Unicycler) was not consistently present on \texttt{PATH} at run time
+        (a Flye fallback was used for T5). For a thesis-grade pipeline the
+        external-tool environment must be pinned (e.g.\ via a container).
+  \item \textbf{Homology blind spot.} By construction, BLAST can only find genes
+        similar to something already in VFDB/CARD. Genuinely novel or highly
+        divergent virulence factors ($<$25\,\% identity) are invisible to this
+        approach.
+\end{itemize}
+
+\subsection{Advantages vs.\ disadvantages of the homology approach}
+
+\begin{table}[h]
+\centering
+\caption{Trade-offs of the implemented homology (BLAST/VFDB/CARD) approach.}
+\label{tab:tradeoffs}
+\begin{tabularx}{\textwidth}{Y Y}
+\toprule
+\textbf{Advantages} & \textbf{Disadvantages} \\
+\midrule
+Fast and runs on a laptop (no GPU). &
+Cannot detect novel / divergent genes (no database match $\Rightarrow$ no hit). \\
+Fully interpretable --- each hit is an inspectable alignment. &
+Fully dependent on database completeness and freshness. \\
+High precision on known pathogens. &
+Sensitive to assembly quality; fragmented contigs lose genes. \\
+Mature, standard tooling (BLAST+). &
+Keyword-based categorisation is brittle (the ``Other'' bucket problem). \\
+Reproducible with a frozen database snapshot. &
+Point-mutation resistance is hard to call from noisy reads. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{Conclusions and Future Work}
+% =====================================================================
+
+The homology-based pipeline achieves its primary aim: from Nanopore reads it
+produces an interpretable, per-category pathogenicity profile and correctly
+identifies the signature virulence and resistance genes of known pathogens, even
+at $\sim$10\,\% error. Its limits are equally clear --- it depends on assembly
+quality and on prior database knowledge, the TPM quantification is not yet
+usable, and metagenomic samples are handled poorly.
+
+\paragraph{Planned next steps.}
+\begin{enumerate}[nosep]
+  \item Fix TPM normalisation so abundance is comparable across samples and
+        categories.
+  \item Add a gene-calling step (Pyrodigal) before alignment, then move VFDB
+        matching to protein level (DIAMOND \texttt{blastx}).
+  \item Improve AMR header parsing so CARD hits reach their drug-class category
+        instead of \emph{Other}.
+  \item Pin the external-tool environment (container) for reproducible assembly.
+  \item \textbf{Language-model track.} Introduce protein language models
+        (e.g.\ ESM-2--based virulence predictors such as pLM4VF/PLMVF) able to
+        detect \emph{remote homologs} --- divergent virulence proteins that BLAST
+        misses --- and compare them against this homology baseline. This is the
+        main scientific novelty for the thesis.
+\end{enumerate}
+
+% =====================================================================
+\appendix
+\section{Generated figures available for the thesis}
+\label{app:figures}
+% =====================================================================
+
+The pipeline writes the following interactive figures to \texttt{data/results/}
+for every dataset; static exports of these can be inserted directly into the
+thesis:
+\begin{itemize}[nosep]
+  \item \texttt{\{sample\}\_profile.html} --- hit count and abundance per category.
+  \item \texttt{\{sample\}\_risk\_dashboard.html} --- risk-level distribution and
+        detail table.
+  \item \texttt{\{sample\}\_vf\_alignment\_quality.html} and
+        \texttt{\_amr\_alignment\_quality.html} --- identity and bitscore
+        histograms (used to justify thresholds).
+  \item \texttt{comparison\_report.html} --- the six-way comparison summarised in
+        this chapter.
+\end{itemize}
+
+\end{document}

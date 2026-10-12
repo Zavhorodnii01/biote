@@ -49,9 +49,17 @@ class TestFlyeAssembler:
         """Test Flye installation check."""
         assembler = FlyeAssembler()
 
-        # Mock shutil.which to simulate Flye not installed
-        with patch("shutil.which", return_value=None):
+        # Flye is looked up in PATH *and* at known conda-env locations, so a machine
+        # with Flye installed outside PATH must still report it as available. Mocking
+        # only shutil.which (as this test previously did) fails on exactly those
+        # machines - the test, not the implementation, was wrong.
+        with patch("shutil.which", return_value=None), \
+                patch.object(Path, "exists", return_value=False):
             assert assembler._check_flye_installed() is False
+
+        with patch("shutil.which", return_value=None), \
+                patch.object(Path, "exists", return_value=True):
+            assert assembler._check_flye_installed() is True
 
         # Mock shutil.which to simulate Flye installed
         with patch("shutil.which", return_value="/usr/bin/flye"):

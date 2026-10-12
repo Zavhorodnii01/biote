@@ -17,9 +17,9 @@ from typing import Optional
 from sqlalchemy.orm import Session
 
 from config import settings
+from nanopore_pipeline.db.session import Database
 from nanopore_pipeline.models.database import (
     AMREntry, VirulenceFactorEntry, Sample,
-    init_db, get_session_factory,
 )
 from nanopore_pipeline.utils.fasta_parser import parse_fasta, SequenceRecord
 from nanopore_pipeline.utils.logging_config import setup_logging
@@ -30,16 +30,16 @@ logger = setup_logging("db.manager")
 class DatabaseManager:
     """Handles all database lifecycle: init, reference loading, sample CRUD."""
 
-    def __init__(self, db_url: str = settings.DATABASE_URL):
-        self.db_url = db_url
-        init_db(db_url)
-        self._SessionFactory = get_session_factory(db_url)
-        logger.info("DatabaseManager initialised (url=%s)", db_url)
+    def __init__(self, db: "Database | str" = settings.DATABASE_URL):
+        # Accepts a shared Database handle or a URL string (own engine).
+        self.database = Database.resolve(db)
+        self.db_url = self.database.url
+        logger.info("DatabaseManager initialised (url=%s)", self.db_url)
 
     # ── helpers ───────────────────────────────────────────────────────────
 
     def _session(self) -> Session:
-        return self._SessionFactory()
+        return self.database.session()
 
     @staticmethod
     def _download(url: str, dest: Path) -> Path:
@@ -218,11 +218,23 @@ class DatabaseManager:
         assembly_total_bases: Optional[int] = None,
         assembly_mean_contig_length: Optional[float] = None,
         assembly_status: str = "skipped",
+        source_format: Optional[str] = None,
+        mean_quality: Optional[float] = None,
     ) -> Sample:
         session = self._session()
         try:
             sample = session.query(Sample).filter_by(sample_name=name).first()
             if sample:
+                # Backfill the provenance-of-content fields on re-registration: a
+                # sample registered before format detection existed has them NULL,
+                # and re-running the pipeline is the natural moment to fill them.
+                changed = False
+                if source_format and sample.source_format != source_format:
+                    sample.source_format, changed = source_format, True
+                if mean_quality is not None and sample.mean_quality != mean_quality:
+                    sample.mean_quality, changed = mean_quality, True
+                if changed:
+                    session.commit()
                 logger.info("Sample '%s' already exists (id=%d)", name, sample.id)
                 return sample
 
@@ -242,6 +254,8 @@ class DatabaseManager:
                 assembly_total_bases=assembly_total_bases,
                 assembly_mean_contig_length=assembly_mean_contig_length,
                 assembly_status=assembly_status,
+                source_format=source_format,
+                mean_quality=mean_quality,
             )
             session.add(sample)
             session.commit()

@@ -26,11 +26,25 @@ class VirulenceFactorEntry(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     vfdb_id = Column(String(64), unique=True, nullable=False, index=True)
+    # The raw FASTA sequence id as BLAST reports it, e.g.
+    # "VFG002420(gb|WP_000645781)". Kept alongside the bare accession so an
+    # alignment can be resolved to the exact reference allele it hit rather than to
+    # any allele sharing the accession (docs/AUDIT_FINDINGS.md F18).
+    sequence_id = Column(String(256), index=True)
     gene_name = Column(String(128), nullable=False)
     product = Column(Text)
     organism = Column(String(256))
-    category = Column(String(64))           # Adherence, Motility, Exotoxin, etc.
+    # VFDB's own curated category and its stable identifier, parsed from the
+    # bracketed header field rather than inferred from keywords. See
+    # nanopore_pipeline/db/reference_parsers.py and docs/AUDIT_FINDINGS.md
+    # (F6: header parsing failed and gene_name held the entire header;
+    #  F7: the official structured identifiers were being discarded).
+    category = Column(String(64))           # e.g. Exotoxin, Adherence, Motility
+    vfc_id = Column(String(16), index=True)  # e.g. VFC0235
+    vf_id = Column(String(16))               # virulence factor id, e.g. VF0470
+    vf_name = Column(String(256))            # virulence factor name
     subcategory = Column(String(128))
+    header_parsed = Column(Boolean, default=True)  # False -> category is 'Unclassified'
     sequence = Column(Text, nullable=False)
     seq_length = Column(Integer, nullable=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
@@ -49,10 +63,25 @@ class AMREntry(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     card_id = Column(String(64), unique=True, nullable=False, index=True)
+    # The raw FASTA sequence id as BLAST reports it, e.g.
+    # "gb|K02551.1|+|240-1002|ARO:3002623|ANT(4')-Ia". card_id is this string
+    # truncated to 64 characters to satisfy a uniqueness constraint and so cannot be
+    # compared against BLAST output; this column can (docs/AUDIT_FINDINGS.md F18).
+    sequence_id = Column(String(256), index=True)
     gene_name = Column(String(128), nullable=False)
-    aro_accession = Column(String(64))
-    drug_class = Column(String(128))
+    # The aro_accession column already existed but was never populated by the
+    # seeder. All annotation below is now resolved through the CARD Antibiotic
+    # Resistance Ontology via the ARO accession in the FASTA header, replacing the
+    # substring keyword rule that filed 5,791/6,052 entries as "Other".
+    # See docs/AUDIT_FINDINGS.md (F5: keyword drug-class assignment close to
+    # random; F8: the ontology is available and covers CARD).
+    aro_accession = Column(String(64), index=True)
+    aro_name = Column(String(256))
+    drug_class = Column(String(128))         # primary class, or 'Multidrug'
+    drug_classes = Column(JSON)              # full list from the ontology
+    antibiotics = Column(JSON)               # specific antibiotics, when asserted
     resistance_mechanism = Column(String(256))
+    genbank_accession = Column(String(64))
     organism = Column(String(256))
     sequence = Column(Text, nullable=False)
     seq_length = Column(Integer, nullable=False)
@@ -81,6 +110,15 @@ class Sample(Base):
     mean_read_length = Column(Float)
     n50 = Column(Integer)
     mean_gc_content = Column(Float)
+    # Detected from file content, not from the extension: two of the shipped
+    # ".fasta" sample files (ecoli_O157H7_real_sra.fasta and
+    # ecoli_O157H7_simulated.fasta) are in fact FASTQ content.
+    # See docs/AUDIT_FINDINGS.md (F1).
+    source_format = Column(String(16))       # 'fasta' | 'fastq'
+    mean_quality = Column(Float)             # Phred mean, FASTQ only; None for FASTA
+    # Provenance for externally-obtained data (docs/DATA_PROVENANCE.md).
+    provenance = Column(JSON)                # {database, accession, organism, platform,
+                                             #  retrieved_on, citation, preprocessing}
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     # Assembly metadata
@@ -111,6 +149,10 @@ class AlignmentHit(Base):
     amr_reference_id = Column(Integer, ForeignKey("amr_entries.id"), nullable=True)
 
     subject_id = Column(String(256), nullable=False)
+    # The stable accession extracted from subject_id (VFG\d+ or ARO:\d+). Stored so
+    # that a hit remains traceable to its reference even if the composite id format
+    # changes, and so unresolved hits can be counted (docs/AUDIT_FINDINGS.md F18).
+    subject_accession = Column(String(64), index=True)
     percent_identity = Column(Float, nullable=False)
     alignment_length = Column(Integer, nullable=False)
     mismatches = Column(Integer)
@@ -146,8 +188,17 @@ class ClassificationResult(Base):
     gene_count = Column(Integer, default=0)
     total_hits = Column(Integer, default=0)
     mean_identity = Column(Float)
-    mean_coverage = Column(Float)
-    tpm = Column(Float)
+    mean_gene_coverage = Column(Float)      # mean fraction of reference gene covered
+    # Abundance. TPM was removed: it is defined for RNA-seq transcript pools and
+    # the previous implementation additionally rescaled it within each category,
+    # making categories and samples mutually incomparable. See AUDIT_FINDINGS F9.
+    read_count = Column(Integer, default=0)
+    rpk = Column(Float)                     # reads per kb of reference gene
+    rpkm = Column(Float)                    # ... per million sample reads
+    reads_per_kb_per_gb = Column(Float)     # ... per Gb sequenced (preferred)
+    # Sample-level risk band, denormalised onto every category row of that sample so a
+    # single query returns it. It is NOT a per-category tier: all rows for one sample
+    # hold the same value, and grouping by category to compare risk is meaningless.
     risk_level = Column(String(32))         # Low, Medium, High, Critical
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 

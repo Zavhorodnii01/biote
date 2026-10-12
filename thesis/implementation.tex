@@ -1,0 +1,286 @@
+% =====================================================================
+%  Implementation chapter --- describes the system as built.
+%  Every count, coverage figure and module size in this chapter was
+%  measured from the repository; see docs/AUDIT_FINDINGS.md for method.
+% =====================================================================
+\chapter{Requirements, Design and Implementation}
+\label{ch:implementation}
+
+\section{Requirements}
+\label{sec:requirements}
+
+The requirements below were derived from the diagnostic problem set out in
+Chapter~\ref{ch:introduction} and constrain the design that follows.
+
+\subsection{Functional requirements}
+
+\begin{enumerate}
+    \item \textbf{FR1 --- Ingest.} Accept long-read sequencing data as FASTA or
+          FASTQ, detect which was supplied rather than trusting the file
+          extension, and record read-level summary statistics.
+    \item \textbf{FR2 --- Optional assembly.} Assemble reads into contigs when
+          requested, and record whether downstream analysis operated on reads or
+          on an assembly.
+    \item \textbf{FR3 --- Homology search.} Search the sample against curated
+          virulence and antimicrobial-resistance reference sets.
+    \item \textbf{FR4 --- Gene calling.} Reduce raw alignments to a set of
+          distinct detected genes under explicit identity and coverage
+          thresholds.
+    \item \textbf{FR5 --- Functional assignment.} Attach each detected gene to the
+          functional category or drug class asserted by the source database,
+          using the database's own vocabulary.
+    \item \textbf{FR6 --- Risk scoring.} Combine detected determinants into a
+          banded sample-level verdict with a complete audit trail of the
+          contributions that produced it.
+    \item \textbf{FR7 --- Reporting.} Emit machine-readable and human-readable
+          reports, and expose results over an HTTP API.
+    \item \textbf{FR8 --- Interface.} Provide a browser interface for upload,
+          progress monitoring, result inspection and cross-sample comparison.
+\end{enumerate}
+
+\subsection{Non-functional requirements}
+
+\begin{enumerate}
+    \item \textbf{NFR1 --- Scientific auditability.} Every reported number must be
+          traceable to the computation that produced it. Where a quantity is not
+          interpretable for a given input, the system must say so rather than
+          report it silently.
+    \item \textbf{NFR2 --- Reproducibility.} Reference data must be version-pinned
+          by checksum, and a given input must yield the same output.
+    \item \textbf{NFR3 --- Honest failure.} A missing external tool, an empty
+          result or an uninterpretable input must produce an explicit diagnostic,
+          never a plausible-looking default.
+    \item \textbf{NFR4 --- Testability.} Scientific logic must be separable from
+          I/O so that it can be tested without invoking external binaries.
+    \item \textbf{NFR5 --- Type safety at the boundary.} The API response shape
+          and the client's expectation of it must be mechanically checkable.
+\end{enumerate}
+
+\noindent NFR1 and NFR3 are the requirements that most shaped the
+implementation, and Section~\ref{sec:design_consequences} records where they
+forced a design to be less convenient than it could have been.
+
+\section{System architecture}
+\label{sec:architecture}
+
+The system is a three-layer application: a Python analysis library, a FastAPI
+service that exposes it, and a React single-page interface that consumes the
+service. Figure~\ref{fig:pipeline_overview} in Chapter~\ref{ch:methods} gives the
+scientific pipeline; this section describes the software structure that
+implements it.
+
+\subsection{Package layout}
+
+The analysis library comprises approximately 3\,100 executable statements
+across the following packages.
+
+\begin{center}
+\begin{tabular}{lp{8.6cm}}
+\toprule
+Package & Responsibility \\
+\midrule
+\texttt{utils}      & Sequence I/O, input-kind detection, FASTA/GFF parsing, accession handling \\
+\texttt{db}         & Reference-database acquisition, header parsing, schema management \\
+\texttt{models}     & SQLAlchemy schema and session handling \\
+\texttt{alignment}  & BLAST+ invocation and hit filtering / gene calling \\
+\texttt{assembly}   & Flye and Unicycler wrappers \\
+\texttt{classifier} & Functional assignment, risk scoring, ground-truth evaluation \\
+\texttt{reporter}   & Plotly figure generation and HTML report assembly \\
+\texttt{pipeline}   & Step abstraction and shared run context \\
+\texttt{api}        & HTTP surface and background job management \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Pipeline as composable steps}
+
+The pipeline is expressed as an ordered sequence of step objects rather than a
+procedural script. \texttt{PipelineRunner} declares seven steps:
+\texttt{ReadStatsStep}, \texttt{AssemblyStep}, \texttt{RegisterSampleStep},
+two \texttt{AlignmentStep} instances (one per reference set),
+\texttt{ClassificationStep} and \texttt{ReportingStep}. Each implements a common
+\texttt{PipelineStep} interface and communicates only through a shared context
+object.
+
+This structure was chosen for a reason specific to NFR4: each step can be
+exercised in isolation with a stub context, so the scientific logic is testable
+without BLAST+ or an assembler on the path. It also makes the executed pipeline
+self-describing --- the diagram in Chapter~\ref{ch:methods} is generated from this
+declaration rather than drawn by hand, so it cannot drift from the code.
+
+\subsection{Separation of the HTTP surface}
+
+The service exposes 24 routes. Eleven form the \texttt{/api} contract surface
+consumed by the interface; the remaining thirteen are an earlier unprefixed
+surface retained for compatibility. The two are not interchangeable and disagree
+on the shape of the sample resource; this is recorded as a known defect in
+Section~\ref{sec:known_limitations}.
+
+\section{Consequences of the auditability requirement}
+\label{sec:design_consequences}
+
+Three design decisions follow from NFR1 and NFR3 and are worth stating because
+each rejected a simpler alternative.
+
+\paragraph{Input kind is carried, not inferred at the point of use.} Abundance
+normalisation is meaningful for reads and meaningless for contigs, where
+multiplicity is an assembly artefact. Rather than letting each consumer guess,
+the run context carries an explicit \texttt{input\_kind} and the classifier
+publishes \texttt{abundance\_interpretable} alongside the figures. Consumers
+that ignore the flag are still wrong, but they are wrong against a stated
+contract rather than a silent one.
+
+\paragraph{The pre-clamp risk sum is retained.} Clamping the additive score to
+100 discards the information needed to tell two saturated samples apart. The
+classifier therefore keeps the unclamped sum and publishes it with a boolean
+saturation flag, and the interface renders a saturated score as a lower bound
+(Section~\ref{sec:risk_scoring}).
+
+\paragraph{Absent external tools fail loudly.} The assembly and alignment
+wrappers raise a diagnostic naming the missing binary rather than returning an
+empty result. An empty hit set is a valid scientific finding --- no determinants
+detected --- and must not be confused with a tool that never ran.
+
+\section{Worked example}
+\label{sec:worked_example}
+
+The following sequence is the end-to-end path taken by a single sample, using
+the benchmark inputs described in Section~\ref{sec:test_datasets}.
+
+\begin{enumerate}
+    \item The operator uploads a read file through the interface, which
+          \texttt{POST}s it to \texttt{/api/samples/upload}. The server detects
+          FASTA or FASTQ content, computes read statistics, and registers the
+          sample.
+    \item The operator triggers \texttt{POST /api/samples/\{id\}/analyse}. The
+          request returns immediately with a job identifier; the pipeline runs in
+          a background task.
+    \item The interface polls \texttt{GET /api/jobs/\{job\_id\}} and renders
+          progress.
+    \item The pipeline searches the sample against both reference sets, filters
+          alignments to distinct gene calls, assigns categories and drug classes
+          from the source databases, and scores risk.
+    \item On completion the interface fetches
+          \texttt{GET /api/samples/\{id\}/classification} and renders the risk
+          band, the score with its saturation status, the per-category gene
+          counts, the caveats, and the gene tables.
+    \item The operator may compare two samples via \texttt{GET /api/compare},
+          which reports whether the abundance comparison is valid for the pair of
+          input kinds before presenting any fold change.
+\end{enumerate}
+
+\section{Testing and validation}
+\label{sec:testing}
+
+\subsection{Strategy}
+
+Testing is organised around the distinction NFR4 draws: scientific logic is
+tested directly with constructed inputs, while code that invokes external
+binaries is tested against recorded tool output. No test in the suite requires
+BLAST+, Flye or Unicycler to be installed.
+
+Two properties are tested that a conventional suite would omit, both arising
+from defects found during development:
+
+\begin{itemize}
+    \item \textbf{Negative controls.} For each test pinning a scientific
+          property, the property was deliberately defeated in the source and the
+          test confirmed to fail. A test that passes against both the correct and
+          the broken implementation demonstrates nothing, and several early tests
+          in this project were of exactly that kind.
+    \item \textbf{Contract synchronisation.} The TypeScript declaration of the
+          API response is hand-written, so nothing prevents it from drifting from
+          what the service returns. A test parses the declared interface out of
+          the TypeScript source and asserts set equality against the live
+          response body in both directions.
+\end{itemize}
+
+\subsection{Measured coverage}
+
+The backend suite comprises 249 tests. Statement coverage of the
+\texttt{nanopore\_pipeline} package --- excluding the test modules themselves,
+and excluding \texttt{config/}, which holds settings rather than library
+code --- is 72.5\,\% (2\,280 of 3\,143 statements); including
+\texttt{config/settings.py} the figure is 73.0\,\% (2\,334 of 3\,197).
+Coverage is deliberately uneven, and the distribution is more
+informative than the aggregate:
+
+\begin{center}
+\begin{tabular}{lrr}
+\toprule
+Package & Statements & Coverage \\
+\midrule
+\texttt{models}      & 163 & 98.2\,\% \\
+\texttt{classifier}  & 354 & 96.6\,\% \\
+\texttt{utils}       & 404 & 88.6\,\% \\
+\texttt{pipeline}    & 218 & 84.4\,\% \\
+\texttt{alignment}   & 266 & 78.2\,\% \\
+\texttt{api}         & 606 & 75.7\,\% \\
+\texttt{assembly}    & 237 & 59.9\,\% \\
+\texttt{db}          & 484 & 57.0\,\% \\
+\texttt{reporter}    & 351 & 26.8\,\% \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent The modules carrying scientific meaning --- risk scoring, gene calling,
+functional assignment, ground-truth evaluation --- are the best covered, at
+96.6\,\% for \texttt{classifier} and 78.2\,\% for \texttt{alignment}. The
+weakest are \texttt{reporter} and \texttt{db}. Most of \texttt{reporter} is
+Plotly figure construction whose output is visual rather than assertable, so its
+tests assert on what a figure \emph{claims} rather than on how it looks: that
+abundance is withheld for assembled input, that a category with an undefined
+ratio is excluded from the fold-change chart rather than plotted as zero, and
+that the colour vocabulary matches the bands the risk model can emit. The
+uncovered portion of \texttt{db} is dominated by one-off seeding and migration
+scripts that download external data.
+This distribution is a deliberate choice: coverage was spent where a silent
+error would corrupt a scientific conclusion.
+
+The frontend suite comprises 69 tests with 72.9\,\% statement coverage
+(1\,675 of 2\,296 statements), 77.0\,\% branch coverage. The components
+implementing scientific disclosure are covered far above that average ---
+\texttt{RiskBadge} and \texttt{GeneTable} at 100\,\%, \texttt{AroTooltip} at
+98.1\,\%, \texttt{UploadPanel} at 95.3\,\%, \texttt{ComparePanel} at 93.2\,\%
+--- while the uncovered remainder is application shell and layout
+(\texttt{App.tsx}, \texttt{SampleList}, \texttt{HealthBanner}), which carry no
+scientific claim.
+
+\subsection{Static verification}
+
+The frontend compiles under TypeScript \texttt{strict} with
+\texttt{noUnusedLocals} and \texttt{noUnusedParameters} and produces no
+diagnostics. This is load-bearing rather than cosmetic: when the classification
+response gained the saturation fields, the compiler rejected the incomplete test
+fixture before any test ran.
+
+\section{Known limitations}
+\label{sec:known_limitations}
+
+The following are defects or limitations known at submission. They are recorded
+here rather than omitted, and each is documented at length with its evidence in
+\texttt{docs/AUDIT\_FINDINGS.md}.
+
+\begin{enumerate}
+    \item \textbf{The risk model is uncalibrated.} Category weights and band
+          boundaries are expert-assigned and have never been fitted to labelled
+          clinical outcomes, because no such dataset accompanies this project.
+          The banded output is a triage aid, not a probability.
+    \item \textbf{The score saturates.} The attainable sum (165) exceeds the
+          scale maximum (100), so well-armed isolates are mutually
+          indistinguishable. The ceiling is now disclosed rather than removed.
+    \item \textbf{Recall figures are assembly-level.} The pipeline aligns
+          assemblies, so reported recall reflects post-consensus sequence and is
+          not a measure of sensitivity against raw Nanopore error.
+    \item \textbf{Benchmark provenance is partly simulated.} Not every benchmark
+          input is real sequencing data, and two are not independent. The
+          provenance of each is stated in Table~\ref{tab:test_datasets}.
+    \item \textbf{Two API surfaces coexist.} Thirteen unprefixed routes remain
+          alongside the eleven-route \texttt{/api} contract, and for the same
+          database rows the two return different field sets. The six that a
+          contract route supersedes are now marked \texttt{deprecated} in the
+          OpenAPI document, so the warning reaches generated clients; the
+          remaining seven are administrative and have no contract equivalent.
+          They are not deleted because the repository holds no evidence about
+          external consumers.
+\end{enumerate}

@@ -1,0 +1,626 @@
+\documentclass[12pt,a4paper]{article}
+
+% ─── Packages ───────────────────────────────────────────────────────────────
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage[colorlinks=true, linkcolor=blue!60!black, urlcolor=blue!60!black]{hyperref}
+\usepackage{amsmath}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage{mdframed}
+\usepackage{tikz}
+\usetikzlibrary{matrix, positioning}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage{parskip}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+
+% ─── Colour palette ─────────────────────────────────────────────────────────
+\definecolor{NavyBlue}{HTML}{1B3A6B}
+\definecolor{LightBlue}{HTML}{E8F0FE}
+\definecolor{Amber}{HTML}{FFF3CD}
+\definecolor{AmberBorder}{HTML}{D4A017}
+\definecolor{Teal}{HTML}{D4EFDF}
+\definecolor{TealBorder}{HTML}{1E8449}
+\definecolor{LightGray}{HTML}{F5F5F5}
+\definecolor{DarkGray}{HTML}{333333}
+
+% ─── tcolorbox styles ────────────────────────────────────────────────────────
+\tcbset{
+  conceptbox/.style={
+    enhanced, breakable,
+    colback=LightBlue,
+    colframe=NavyBlue,
+    fonttitle=\bfseries\color{white},
+    coltitle=white,
+    title=#1,
+    attach boxed title to top left={yshift=-2mm, xshift=5mm},
+    boxed title style={colback=NavyBlue, rounded corners},
+    rounded corners,
+    boxrule=0.8pt,
+    left=6pt, right=6pt, top=8pt, bottom=6pt,
+  },
+  takeaway/.style={
+    enhanced, breakable,
+    colback=Teal,
+    colframe=TealBorder,
+    fonttitle=\bfseries,
+    title={Key Takeaway},
+    attach boxed title to top left={yshift=-2mm, xshift=5mm},
+    boxed title style={colback=TealBorder, colframe=TealBorder, rounded corners},
+    rounded corners,
+    boxrule=0.8pt,
+    left=6pt, right=6pt, top=8pt, bottom=6pt,
+  },
+  warningbox/.style={
+    enhanced,
+    colback=Amber,
+    colframe=AmberBorder,
+    fonttitle=\bfseries,
+    title={Important for Thesis},
+    attach boxed title to top left={yshift=-2mm, xshift=5mm},
+    boxed title style={colback=AmberBorder, colframe=AmberBorder, rounded corners},
+    rounded corners,
+    boxrule=0.8pt,
+    left=6pt, right=6pt, top=8pt, bottom=6pt,
+  },
+}
+
+% ─── Title ───────────────────────────────────────────────────────────────────
+\title{%
+  \vspace{-1cm}%
+  {\Large\bfseries\color{NavyBlue}
+    Bioinformatics Concepts for Nanopore Pathogenicity Detection}\\[6pt]
+  {\large Supervisor Meeting Notes --- Study Guide}
+}
+\author{Nazarii Zavhorodnii\\
+  \small Medical Informatics, Politechnika\\
+  \small Diploma Thesis: Detection of Pathogenicity in Clinical Microbial Nanopore Sequencing}
+\date{May 2026}
+
+% ─── Document ────────────────────────────────────────────────────────────────
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Sequencing Technologies}
+% ════════════════════════════════════════════════════════════════════════════
+
+Understanding the physical mechanism of each platform explains \emph{why} error profiles differ --- and therefore why the rest of the pipeline (assembly, alignment, parameter choices) is built the way it is.
+
+\subsection{Oxford Nanopore Technology (ONT)}
+
+A protein nanopore is embedded in a synthetic membrane. A single strand of DNA is threaded through the pore by a motor protein. As each nucleotide passes through, it disrupts the ionic current flowing across the membrane in a characteristic way. Software (basecalling --- commonly Guppy or Dorado) translates the current signal into a nucleotide sequence.
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Read length}: routinely 10--50 kbp; ultra-long runs reach $>$1 Mbp.
+  \item \textbf{Error rate}: $\sim$5--10\% (substitutions, insertions, deletions from current-level ambiguity).
+  \item \textbf{Cost \& portability}: low cost per run; MinION fits in a pocket.
+  \item \textbf{Implication for us}: the high error rate means raw reads cannot be aligned with the same settings used for clean Illumina data. We use shorter BLAST \texttt{word\_size} (7 instead of 11) and choose tools designed for noisy long reads (minimap2, DIAMOND \texttt{--long-reads}).
+\end{itemize}
+
+\subsection{PacBio HiFi / SMRT Sequencing}
+
+Single-Molecule Real-Time (SMRT) sequencing uses a different physical principle: the DNA polymerase is anchored at the bottom of a zero-mode waveguide (a tiny well), and fluorescently labelled nucleotides emit light pulses as they are incorporated. HiFi mode generates Circular Consensus Sequences (CCS) by reading the same molecule many times and taking a consensus.
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Read length}: 10--25 kbp typical.
+  \item \textbf{Error rate}: $\sim$0.1\% (after CCS). Among the most accurate long-read platforms.
+  \item \textbf{Cost}: significantly more expensive than ONT.
+\end{itemize}
+
+\subsection{Illumina Short-Read Sequencing}
+
+Illumina uses sequencing-by-synthesis on a flow cell. Billions of short reads are produced in parallel by fluorescence imaging.
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Read length}: typically 75--300 bp (150 bp paired-end most common).
+  \item \textbf{Error rate}: $\sim$0.1\% --- the gold standard for accuracy.
+  \item \textbf{Limitation}: short reads cannot span repetitive regions, so assemblies from Illumina data alone often have many gaps.
+\end{itemize}
+
+\begin{tcolorbox}[takeaway]
+The error rate determines everything downstream. Nanopore's high error rate forces us to use lenient alignment parameters and requires error-correction (polishing) after assembly. Illumina's short reads are clean but cannot resolve repeats. Long reads (ONT / PacBio) give us complete assemblies.
+\end{tcolorbox}
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Assembly Concepts}
+% ════════════════════════════════════════════════════════════════════════════
+
+\begin{tcolorbox}[warningbox]
+The supervisor spent the most time on this section. Make sure you can explain each term and the reason for each step in your own words.
+\end{tcolorbox}
+
+\subsection{Reads, Overlaps, Contigs, and Scaffolds}
+
+\begin{description}[style=nextline, leftmargin=2em, labelsep=0.5em]
+  \item[\textbf{Read}]
+    The raw output of the sequencer --- a DNA fragment of some length (short or long depending on platform). A single sequencing run produces millions of reads that collectively cover the genome many times over (called \emph{sequencing depth} or \emph{coverage}).
+
+  \item[\textbf{Overlap}]
+    Two reads \emph{overlap} when they share an identical (or nearly identical) sequence at their ends. Overlap detection is the first step in long-read assembly. Because ONT reads are noisy, we allow mismatches when searching for overlaps (minimap2 handles this).
+
+  \item[\textbf{Contig}] (short for \emph{contiguous sequence})
+    A set of overlapping reads joined into one continuous sequence. Think of it as solving a jigsaw puzzle: reads are the pieces, overlaps are the interlocking edges, and the contig is the completed section. A contig has no gaps by definition.
+
+  \item[\textbf{Scaffold}]
+    Multiple contigs joined together into a larger sequence using additional information --- either a closely related reference genome or mate-pair/Hi-C data. Gaps between contigs are filled with \texttt{N} characters (commonly a run of 100 Ns). A scaffold has known structure but unknown sequence at the gap positions.
+\end{description}
+
+\subsection{Single Isolate vs.\ Metagenomics}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Single strain (our main case --- E.\ coli, MRSA):} assemble reads $\rightarrow$ contigs $\rightarrow$ optionally scaffold. End goal: one near-complete genome.
+  \item \textbf{Metagenomics (T6 test):} the sample contains DNA from \emph{many} organisms. Assembly is attempted per-taxon after binning (MetaBat, CONCOCT), but results are often fragmented. We usually stop at contigs and accept a lower annotation rate.
+\end{itemize}
+
+\subsection{Why Assemble Before Aligning?}
+
+This is a critical question. The naive approach is: take every raw ONT read and BLAST it directly against VFDB.
+
+\medskip
+\noindent\textbf{The problem:} a single raw ONT read has $\sim$10\% errors. A VFDB gene might be 900 bp. A 90\% identical read covering 900 bp would be found by BLAST, but:
+\begin{itemize}[leftmargin=1.5em]
+  \item many individual reads are short fragments that only cover part of the gene;
+  \item errors cause mismatches that push the alignment score below the threshold;
+  \item the signal is noisy and weak.
+\end{itemize}
+
+\noindent\textbf{After assembly:} 50--200 reads that all overlapped across the same genomic region were combined by consensus. Random errors in individual reads are voted out. The resulting contig is typically $>$99\% accurate. BLAST on a high-quality contig gives a much cleaner signal.
+
+\begin{tcolorbox}[conceptbox={Overlap-Layout-Consensus (OLC)}]
+The classical long-read assembly paradigm:
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Overlap}: use minimap2 (\texttt{-x ava-ont}) to find all pairs of reads that share an end-to-end overlap.
+  \item \textbf{Layout}: build a string graph from the overlaps (miniasm does this).
+  \item \textbf{Consensus}: traverse the graph to produce a draft sequence; then polish with Racon or Medaka to correct remaining errors.
+\end{enumerate}
+\end{tcolorbox}
+
+\begin{tcolorbox}[takeaway]
+Assembly is not optional --- it is the error-correction step. Raw ONT reads are too noisy for sensitive gene detection. A polished contig from 50$\times$ coverage is effectively error-free and gives BLAST a clean template.
+\end{tcolorbox}
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{BLAST Variants}
+% ════════════════════════════════════════════════════════════════════════════
+
+The supervisor explicitly asked you to know all five BLAST variants. The key insight is \emph{which alphabet} (nucleotide or amino acid) the query and database use.
+
+\subsection{The Five Variants}
+
+\begin{table}[h]
+\centering
+\caption{BLAST program comparison}
+\label{tab:blast}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Program} & \textbf{Query} & \textbf{Database} & \textbf{Use case} \\
+\midrule
+\texttt{blastn}  & Nucleotide & Nucleotide & DNA vs DNA; our current VF alignment \\
+\texttt{blastp}  & Protein    & Protein    & Best sensitivity; remote homology \\
+\texttt{blastx}  & Nucleotide (translated) & Protein & DNA input, find protein hits \\
+\texttt{tblastn} & Protein    & Nucleotide (translated) & Protein vs genomic DNA \\
+\texttt{tblastx} & Nucleotide (translated) & Nucleotide (translated) & Slowest; cross-species DNA \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Why blastp is the Gold Standard for Virulence Genes}
+
+Proteins evolve more slowly than DNA. Two homologous genes from \emph{E.\ coli} and a distant relative might share only 30\% DNA identity --- too low for blastn to find with confidence --- yet share 60\% amino acid identity, which blastp will detect easily.
+
+\medskip
+\noindent\textbf{The ideal pipeline (not yet fully implemented):}
+\begin{enumerate}[leftmargin=1.5em]
+  \item Assemble reads $\rightarrow$ contigs.
+  \item Run \textbf{Prodigal} on contigs $\rightarrow$ predict ORFs $\rightarrow$ export \texttt{.faa} (amino acid FASTA).
+  \item Run \textbf{blastp} of \texttt{.faa} against VFDB protein database.
+\end{enumerate}
+
+\noindent\textbf{Current pipeline shortcut:} uses blastn/blastx on raw reads. This is acceptable for well-known pathogens (high DNA identity to VFDB entries) but misses distant relatives.
+
+\begin{tcolorbox}[takeaway]
+Remember: blastp on predicted proteins is the most sensitive approach. Our current blastn/blastx on reads is a simpler but less sensitive alternative. The supervisor expects you to know this gap and explain it in the thesis.
+\end{tcolorbox}
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{BLAST Output Parameters}
+% ════════════════════════════════════════════════════════════════════════════
+
+The supervisor said these three metrics are the core of your classification logic. You should be able to defend every cutoff with data.
+
+\subsection{The Three Key Metrics}
+
+\begin{description}[style=nextline, leftmargin=2em]
+  \item[\textbf{\% Identity (pident)}]
+    The fraction of aligned positions that are identical between query and subject. A value of 95 means 95 out of every 100 aligned bases match exactly. \emph{Higher is better.}
+
+  \item[\textbf{Bitscore}]
+    A normalised score that accounts for database size and scoring matrix. Unlike raw score, bitscores from different databases can be compared. \emph{Higher is better; use bitscore for ranking multiple hits to the same query.}
+
+  \item[\textbf{Coverage (qcov / scov)}]
+    The fraction of the query (qcov) or subject (scov) sequence that participates in the alignment. A hit might have 99\% identity but only 5\% coverage --- this usually means a short repetitive motif matched by chance. \emph{Low coverage is a red flag.}
+\end{description}
+
+\subsection{Why You Need All Three Together}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item High identity + low coverage $\Rightarrow$ partial match, possible false positive.
+  \item High coverage + low identity $\Rightarrow$ distant homolog, possibly meaningful.
+  \item High identity + high coverage $\Rightarrow$ confident hit.
+\end{itemize}
+
+\noindent Our thresholds: \texttt{pident} $\geq 70\%$, coverage $\geq 50\%$. These were chosen conservatively. Your thesis must justify them with plots showing the distribution of pident and bitscore values for known hits (T1 ground truth).
+
+\begin{tcolorbox}[takeaway]
+Never filter on a single metric. Always report all three and justify each cutoff with a histogram from your T1/T2 datasets.
+\end{tcolorbox}
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Confusion Matrix and Classification Metrics}
+% ════════════════════════════════════════════════════════════════════════════
+
+When you report hits detected by your pipeline, you need a way to say how good the detection is. The confusion matrix formalises this.
+
+\subsection{The 2$\times$2 Table}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  cell/.style={draw, minimum width=4.5cm, minimum height=1.5cm, align=center, font=\bfseries},
+  label/.style={font=\bfseries\small, align=center}
+]
+  % Header labels
+  \node[label] at (2.25, 1.2) {Predicted Positive};
+  \node[label] at (6.75, 1.2) {Predicted Negative};
+  \node[label, rotate=90] at (-1.2, -0.75) {Actually Positive};
+  \node[label, rotate=90] at (-1.2, -2.25) {Actually Negative};
+
+  % Cells
+  \node[cell, fill=green!20] at (2.25, -0.75) {TP\\True Positive};
+  \node[cell, fill=red!20]   at (6.75, -0.75) {FN\\False Negative};
+  \node[cell, fill=orange!20] at (2.25, -2.25) {FP\\False Positive};
+  \node[cell, fill=blue!15]  at (6.75, -2.25) {TN\\True Negative};
+\end{tikzpicture}
+\caption{Confusion matrix for binary classification (hit / no hit).}
+\label{fig:confusion}
+\end{figure}
+
+\subsection{Derived Metrics}
+
+\begin{align}
+  \text{Sensitivity (Recall)} &= \frac{TP}{TP + FN}
+    \quad \text{``of all real hits, how many did we find?''} \\[4pt]
+  \text{Specificity} &= \frac{TN}{TN + FP}
+    \quad \text{``of all true negatives, how many did we reject correctly?''} \\[4pt]
+  \text{Precision} &= \frac{TP}{TP + FP}
+    \quad \text{``of all reported hits, how many are real?''} \\[4pt]
+  \text{Accuracy} &= \frac{TP + TN}{TP + FP + TN + FN}
+\end{align}
+
+\subsection{The Sensitivity--Specificity Tradeoff}
+
+Lowering pident threshold $\Rightarrow$ more hits found $\Rightarrow$ sensitivity goes up, but false positives also increase (precision drops). Raising threshold $\Rightarrow$ cleaner hits, but we miss real ones (FN increase).
+
+\medskip
+\noindent\textbf{How to pick parameters:} run T1 (perfect reference, ground truth known) across a range of pident values (50\%--95\%). Plot sensitivity vs.\ false positive rate. Pick the point with the best trade-off --- usually where the ROC curve bends. Then confirm on T2 (simulated reads).
+
+\begin{tcolorbox}[takeaway]
+T1 and T2 are your calibration sets. Because you generated them, you \emph{know} which genes should appear. That makes them ground truth. Use them to set and justify every threshold.
+\end{tcolorbox}
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Minimap2 and Miniasm}
+% ════════════════════════════════════════════════════════════════════════════
+
+\subsection{Minimap2 --- Ultra-Fast Long-Read Aligner}
+
+Minimap2 (Heng Li, 2018) is the de facto standard for aligning Nanopore and PacBio reads. It uses a \emph{minimiser} approach: instead of checking every k-mer, it selects only the lexicographically smallest k-mer in each sliding window of size $w$. This dramatically reduces memory and compute while preserving sensitivity.
+
+\subsubsection*{Key Parameters}
+
+\begin{description}[style=nextline, leftmargin=2em]
+  \item[\texttt{-k} (k-mer size)]
+    Smaller k $\Rightarrow$ more sensitive (common k-mers match more pairs) but slower and more false positives. Default for Nanopore: \texttt{-k 15}. Use \texttt{-k 19} for short-read mode.
+
+  \item[\texttt{-w} (minimiser window)]
+    Only one k-mer per window of $w$ bases is kept. Larger $w$ $\Rightarrow$ fewer k-mers sampled $\Rightarrow$ faster but less sensitive. Default: \texttt{-w 10}.
+
+  \item[\texttt{-x} preset]
+    Convenient preset that sets multiple parameters at once:
+    \begin{itemize}[leftmargin=1.5em]
+      \item \texttt{map-ont} --- map Nanopore reads to a reference
+      \item \texttt{map-pb} --- map PacBio CLR reads
+      \item \texttt{sr} --- short reads (Illumina)
+      \item \texttt{ava-ont} --- all-vs-all overlap for Nanopore assembly
+      \item \texttt{ava-pb} --- all-vs-all overlap for PacBio assembly
+    \end{itemize}
+\end{description}
+
+\subsection{Miniasm --- String Graph Assembler}
+
+Miniasm takes the overlaps produced by minimap2 (\texttt{-x ava-ont}) and builds a \emph{string graph}:
+\begin{itemize}[leftmargin=1.5em]
+  \item Each read is a node.
+  \item Each overlap is a directed edge.
+  \item Transitive edges (redundant connections) are removed.
+  \item The remaining graph is traversed to produce contigs.
+\end{itemize}
+
+\noindent\textbf{Limitation:} miniasm produces a \emph{raw, unpolished} assembly. Because it does not perform error correction during the assembly step, the consensus has $\sim$5\% error. You must polish with Racon (2--3 rounds) or Medaka afterwards.
+
+\medskip
+\noindent\textbf{Full pipeline:}
+\[
+\text{minimap2 (ava-ont)} \;\rightarrow\; \text{miniasm} \;\rightarrow\; \text{Racon} \;\rightarrow\; \text{Medaka}
+\]
+
+\begin{tcolorbox}[takeaway]
+Minimap2 is used in two distinct roles: (1) as an \emph{assembler's overlap finder} (\texttt{-x ava-ont}), and (2) as a \emph{read-to-reference mapper} (\texttt{-x map-ont}). Do not confuse the two modes.
+\end{tcolorbox}
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Unicycler}
+% ════════════════════════════════════════════════════════════════════════════
+
+Unicycler (Wick et al., 2017) is an assembly pipeline originally designed for hybrid assembly (Illumina + long reads). It also supports long-read-only mode.
+
+\begin{description}[style=nextline, leftmargin=2em]
+  \item[Hybrid mode] Short reads build a high-accuracy graph; long reads are used to bridge gaps and resolve repeats. Best possible assembly quality.
+
+  \item[Long-read only mode] Uses miniasm internally for draft assembly, then Racon for polishing. Practical when no Illumina data is available.
+\end{description}
+
+\noindent\textbf{Assembly modes:}
+\begin{itemize}[leftmargin=1.5em]
+  \item \texttt{--mode conservative} --- fewer bridges, safer, may leave gaps
+  \item \texttt{--mode normal} --- balanced (recommended default)
+  \item \texttt{--mode bold} --- aggressive bridging, may introduce errors in repetitive regions
+\end{itemize}
+
+\begin{tcolorbox}[warningbox]
+\textbf{Practical issue:} Unicycler requires Python $\leq$3.11. It is \textbf{not compatible with Python 3.12 or 3.13}. If your system runs Python 3.13, create a virtual environment with Python 3.10 or 3.11 (e.g.\ via conda or pyenv) to run Unicycler.
+\end{tcolorbox}
+
+\begin{tcolorbox}[takeaway]
+Unicycler's \texttt{--mode normal} is the standard choice. For a clinical isolate (single strain), Unicycler typically produces a complete circularised chromosome, which is the ideal input for gene calling.
+\end{tcolorbox}
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Gene Calling --- The Missing Step}
+% ════════════════════════════════════════════════════════════════════════════
+
+\subsection{What a Contig Actually Is}
+
+After assembly you have a contig --- a continuous DNA sequence, say 4.6 Mbp for \emph{E.\ coli}. This sequence tells you \emph{what} the DNA looks like, but not \emph{where the genes are}. A gene is defined by a start codon (ATG), a stop codon (TAA, TAG, or TGA), and a reading frame. The sequence alone contains overlapping potential ORFs in all 6 reading frames.
+
+\subsection{Open Reading Frame (ORF) Prediction}
+
+An ORF finder scans the contig in all 6 reading frames and identifies ATG--stop-codon stretches above a minimum length. Gene callers go further: they use \emph{statistical models} of codon usage, ribosomal binding sites, and gene density trained on known prokaryotic genomes to score candidate ORFs.
+
+\subsection{Prodigal / Pyrodigal}
+
+\textbf{Prodigal} (Prokaryotic Dynamic Programming Gene-finding Algorithm) is the standard tool for bacterial and archaeal gene prediction. It automatically learns the codon usage model from the input sequence.
+
+\begin{description}[style=nextline, leftmargin=2em]
+  \item[Output \texttt{.faa}] Amino acid sequences of all predicted proteins --- the input for blastp.
+  \item[Output \texttt{.ffn}] Nucleotide sequences of predicted genes.
+  \item[Pyrodigal] A Python wrapper (C extension) that is $\sim$10$\times$ faster and integrates cleanly into Python pipelines.
+\end{description}
+
+\noindent\textbf{Command (Prodigal):}
+\begin{verbatim}
+prodigal -i contigs.fasta -a proteins.faa -f gff -p single
+\end{verbatim}
+
+\subsection{Connecting Gene Calling to BLAST}
+
+Once you have \texttt{proteins.faa}:
+\begin{enumerate}[leftmargin=1.5em]
+  \item Run \texttt{blastp} of \texttt{proteins.faa} vs VFDB protein sequences.
+  \item Run \texttt{blastp} of \texttt{proteins.faa} vs CARD protein sequences.
+  \item Each hit is now a predicted protein with a known VFDB or CARD annotation.
+\end{enumerate}
+
+\noindent This is more sensitive than aligning raw reads because: (a) the contig is error-corrected, (b) protein alphabet is more conserved than DNA, (c) each hit corresponds to a biologically meaningful ORF rather than a fragment.
+
+\begin{tcolorbox}[warningbox]
+The supervisor explicitly noted that the current pipeline \textbf{skips gene calling}. You must either implement Prodigal/Pyrodigal integration or justify its absence clearly in the thesis. Plan to add this step before the final submission.
+\end{tcolorbox}
+
+\begin{tcolorbox}[takeaway]
+The optimal pipeline is: assemble $\rightarrow$ predict ORFs (Prodigal) $\rightarrow$ blastp vs VFDB proteins. Every step has a clear biological justification.
+\end{tcolorbox}
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{k-mer Size --- Intuition}
+% ════════════════════════════════════════════════════════════════════════════
+
+A \textbf{k-mer} is simply a substring of length $k$. The choice of $k$ appears everywhere: BLAST \texttt{word\_size}, minimap2 \texttt{-k}, de Bruijn graph assemblers (Velvet, SPAdes), and k-mer spectrum analysis.
+
+\subsection{The Fundamental Tradeoff}
+
+\begin{description}[style=nextline, leftmargin=2em]
+  \item[Small $k$ (e.g., $k = 7$)]
+    A 7-mer appears by chance in almost any sequence (there are only $4^7 = 16\,384$ possible 7-mers). Almost every read will share a 7-mer with any database entry. Result: very sensitive (few missed hits) but slow and many false positives.
+
+  \item[Large $k$ (e.g., $k = 28$)]
+    A 28-mer is unique to a very specific sequence ($4^{28} \approx 7 \times 10^{16}$ possibilities). Only near-identical sequences share 28-mers. Result: fast and very specific but misses divergent sequences.
+\end{description}
+
+\subsection{Practical Choices in This Pipeline}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item BLAST \texttt{word\_size=7}: used for noisy Nanopore reads (T2, T3) where we need sensitivity to recover genes despite errors.
+  \item BLAST \texttt{word\_size=11}: used for perfect reference DNA (T1) where accuracy is high and a longer seed is safe.
+  \item Minimap2 \texttt{-k 15}: the ONT default, tuned for $\sim$10\% error.
+\end{itemize}
+
+\begin{tcolorbox}[takeaway]
+Whenever you see a parameter called ``word size'', ``k-mer length'', or ``seed length'' in a bioinformatics tool, the tradeoff is always the same: smaller = more sensitive and slower, larger = more specific and faster.
+\end{tcolorbox}
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Modern Long-Read Assemblers}
+% ════════════════════════════════════════════════════════════════════════════
+
+The supervisor showed a new tool from a recent Nature paper with a very simple command-line interface. Based on the context, this is most likely \textbf{Flye} (Kolmogorov et al., Nature Methods 2020) or possibly \textbf{Verkko} (Rautiainen et al., Nature Biotechnology 2023). A \texttt{flye\_wrapper.py} is already present in this codebase.
+
+\subsection{Flye}
+
+Flye uses a \emph{repeat graph} approach (not string graph). It is designed to handle repetitive regions that break other assemblers.
+
+\begin{verbatim}
+flye --nano-raw reads.fastq --out-dir output/ --threads 8
+\end{verbatim}
+
+\noindent For high-quality (Guppy 5+ basecalling) reads: \texttt{--nano-hq}. Flye outputs:
+\begin{itemize}[leftmargin=1.5em]
+  \item \texttt{assembly.fasta} --- the final contigs
+  \item \texttt{assembly\_graph.gfa} --- the repeat graph
+  \item \texttt{assembly\_info.txt} --- contig statistics (length, coverage, circularity)
+\end{itemize}
+
+\subsection{Verkko (2023)}
+
+Verkko combines HiFi reads (accurate, short) with Nanopore ultra-long reads. For hybrid data it currently produces the most complete human and bacterial assemblies. Not relevant if you only have ONT data.
+
+\subsection{Action Item}
+
+Look up the specific paper the supervisor showed in the meeting. Cite it directly. Compare Flye and Unicycler in a short paragraph in your Methods section, explaining why you chose one over the other (or why you tested both).
+
+\begin{tcolorbox}[takeaway]
+Flye is already integrated in the pipeline via \texttt{flye\_wrapper.py}. Read the Flye paper (Kolmogorov 2020) and include it in your reference list.
+\end{tcolorbox}
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Methods Table for the Thesis}
+% ════════════════════════════════════════════════════════════════════════════
+
+The supervisor explicitly requires a Methods table. Every tool must include its version, key parameters, and a citation. Fill in the version numbers once you run \texttt{--version} on each tool.
+
+\begin{table}[h]
+\centering
+\caption{Computational methods used in the pipeline}
+\label{tab:methods}
+\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+\textbf{Step} & \textbf{Tool} & \textbf{Version} & \textbf{Key Parameters} & \textbf{Reference} \\
+\midrule
+Quality stats  & Custom Python   & ---      & N50, GC\%, mean length      & This work \\
+Assembly       & Unicycler       & 0.5.1    & \texttt{--mode normal -t 8} & Wick et al.\ 2017 \\
+Overlap        & Minimap2        & 2.24     & \texttt{-x ava-ont}         & Li 2018 \\
+Polishing      & Racon           & 1.5.0    & 2--3 rounds                 & Vaser et al.\ 2017 \\
+Gene calling   & Prodigal        & 2.6.3    & \texttt{-p single}          & Hyatt et al.\ 2010 \\
+VF Alignment   & BLASTN          & 2.16     & \texttt{word\_size=7, evalue=1e-5} & Altschul et al.\ 1990 \\
+AMR Alignment  & DIAMOND         & 2.x      & \texttt{blastx --long-reads} & Buchfink et al.\ 2015 \\
+Classification & Custom Python   & ---      & \texttt{pident$\geq$70\%, cov$\geq$50\%} & This work \\
+Report         & Plotly / Python & ---      & Interactive HTML            & This work \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{tcolorbox}[warningbox]
+Before thesis submission: run \texttt{--version} on each tool and fill in the version column. Record the exact command used. Reproducibility requires this. Also record the VFDB download date and CARD version in a separate table.
+\end{tcolorbox}
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Testing Schema}
+% ════════════════════════════════════════════════════════════════════════════
+
+The supervisor wants the six-dataset testing schema written up as a formal experimental design. Each dataset has a specific purpose.
+
+\begin{table}[h]
+\centering
+\caption{Testing schema: six datasets, expected outcomes, and rationale}
+\label{tab:tests}
+\small
+\begin{tabular}{@{}p{0.5cm}p{2.5cm}p{3.5cm}p{5.5cm}@{}}
+\toprule
+\textbf{ID} & \textbf{Dataset} & \textbf{Expected result} & \textbf{Rationale} \\
+\midrule
+T1 & Perfect \emph{E.\ coli} reference DNA
+   & 100\% hit rate on known VF/AMR genes
+   & Ground truth; calibrate all thresholds; establishes upper bound of sensitivity \\
+\addlinespace
+T2 & Simulated Nanopore reads (\textasciitilde10\% error)
+   & Slightly lower hit rate than T1; no FP from noise
+   & Tests pipeline robustness to sequencer noise; isolates error-rate effect \\
+\addlinespace
+T3 & Real SRA ONT reads (\emph{E.\ coli} O157:H7, DRR198813)
+   & Detect known virulence genes (Stx, LEE, etc.)
+   & Real-world validation on a well-characterised clinical pathogen \\
+\addlinespace
+T4 & MRSA reference genome
+   & High AMR hit rate (mecA, vanA); some VF hits
+   & Different organism; tests AMR detection on a Gram-positive pathogen \\
+\addlinespace
+T5 & MRSA real Nanopore SRA reads
+   & Similar to T4 with noise
+   & Clinical isolate validation; tests end-to-end pipeline on hospital-relevant sample \\
+\addlinespace
+T6 & Metagenomic mix (multiple organisms)
+   & Lower annotation \%; mixture of AMR and VF profiles
+   & Most complex real-world case; tests pipeline under mixed-species conditions \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Why This Design Matters}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item T1 and T2 establish the \emph{sensitivity} and \emph{false positive rate} of your method under controlled conditions.
+  \item T3 and T5 test that the pipeline works on \emph{real sequencing data} from public databases.
+  \item T4 tests \emph{generalisability} beyond \emph{E.\ coli}.
+  \item T6 represents the \emph{hardest case}: metagenomics, where assembly is fragmented and many organisms compete for annotation resources.
+\end{itemize}
+
+\begin{tcolorbox}[takeaway]
+Write the testing schema as a formal Methods subsection: one paragraph per dataset, stating the SRA accession number, the reason it was chosen, and what a successful result looks like. The supervisor specifically asked for this.
+\end{tcolorbox}
+
+% ════════════════════════════════════════════════════════════════════════════
+\section{Summary Checklist}
+% ════════════════════════════════════════════════════════════════════════════
+
+Use this list to self-assess before the next supervisor meeting.
+
+\begin{tcolorbox}[conceptbox={Can you answer these questions without notes?}]
+\begin{enumerate}[leftmargin=1.5em]
+  \item Explain the physical principle behind ONT sequencing in 3 sentences.
+  \item What is the difference between a contig and a scaffold?
+  \item Why does assembly improve BLAST sensitivity compared to aligning raw reads?
+  \item Name all 5 BLAST programs. For each: query type, database type, use case.
+  \item Why is blastp more sensitive than blastn for detecting remote homologs?
+  \item Define pident, bitscore, and coverage. Why do you need all three?
+  \item Draw the confusion matrix. Write the formula for sensitivity, specificity, and precision.
+  \item What is a k-mer? Explain the tradeoff between $k=7$ and $k=28$.
+  \item What are the two distinct uses of minimap2 in the pipeline?
+  \item What does Prodigal output and why is it useful?
+  \item What Python version constraint affects Unicycler?
+  \item What is the purpose of each of the six test datasets (T1--T6)?
+\end{enumerate}
+\end{tcolorbox}
+
+% ─── Bibliography placeholder ─────────────────────────────────────────────
+\section*{Key References (to add to Overleaf)}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item Altschul SF et al.\ (1990). Basic local alignment search tool. \textit{J Mol Biol}, 215(3):403--410.
+  \item Buchfink B et al.\ (2015). Fast and sensitive protein alignment using DIAMOND. \textit{Nature Methods}, 12:59--60.
+  \item Hyatt D et al.\ (2010). Prodigal: prokaryotic gene recognition and translation initiation site identification. \textit{BMC Bioinformatics}, 11:119.
+  \item Kolmogorov M et al.\ (2019). Assembly of long error-prone reads using repeat graphs. \textit{Nature Methods}, 16:792--794.
+  \item Li H (2018). Minimap2: pairwise alignment for nucleotide sequences. \textit{Bioinformatics}, 34(18):3094--3100.
+  \item Vaser R et al.\ (2017). Fast and accurate de novo genome assembly from long uncorrected reads. \textit{Genome Research}, 27:737--746.
+  \item Wick RR et al.\ (2017). Unicycler: resolving bacterial genome assemblies from short and long sequencing reads. \textit{PLOS Computational Biology}, 13(6):e1005595.
+\end{itemize}
+
+\end{document}
